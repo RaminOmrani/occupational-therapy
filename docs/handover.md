@@ -28,7 +28,7 @@ Timeline (by commit date):
 | 10-17 | Domain verification (meta/file from panel) and eNamad badge |
 | 10-24/25 | Zibal gateway; one-receipt payments + rebalancing; actual session amount = karkard; credit (prepayment); panel help page; staff redirect after online payment |
 | 11-08 | Handover docs (AGENTS.md, docs/*) |
-| 11-30 | Free PDF «تمرین‌های تشخیص تفاوت» (cover + 32 worksheets: 8 for 2–3, 6 for 3–4, 18 for 4+) at `/downloads/zehnesabz-tafavot.pdf`, landing page `/tamrin` for the Instagram smart-DM link |
+| 11-30 | Free PDF «ادراک دیداری — بخش تشخیص تفاوت‌ها» (cover + 32 worksheets: 8 for 2–3, 6 for 3–4, 18 for 4+) at `/downloads/zehnesabz-tafavot.pdf`, site section «ادراک دیداری» `/visual-perception` with sub-page «تشخیص تفاوت‌ها» `/visual-perception/differences`; `/tamrin` is a permanent short-link redirect for the Instagram smart-DM |
 
 ## Status (what exists and works)
 
@@ -50,7 +50,7 @@ Timeline (by commit date):
 - **SMS:** Melipayamak shared line; every automatic SMS has a toggle; templates and pattern codes in panel.
 - **Admin:** users (therapist profile, public slug, credentials, analyst flag), settings for everything,
   audit log, backups, management reports, help page.
-- **Downloads:** static files in `apps/web/public/downloads/`; `/tamrin` is the landing page for the worksheet PDF (built from the owner's images with an HTML→Chromium PDF script; to change it, regenerate the PDF and replace the file, keeping the same name so old links keep working).
+- **Downloads:** static files in `apps/web/public/downloads/`; `/visual-perception` (hub; add new parts to its `parts` list) and `/visual-perception/differences` host the worksheet PDF, `/tamrin` redirects there (built from the owner's images with an HTML→Chromium PDF script; to change it, regenerate the PDF and replace the file, keeping the same name so old links keep working).
 - **Android:** Cafe Bazaar app `com.zehnesabz.twa` (TWA via PWABuilder). Web changes reach it automatically.
 
 ## Open items (as of the last session)

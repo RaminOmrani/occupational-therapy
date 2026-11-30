@@ -72,6 +72,7 @@ export function PublicFooter({ settings, services = [] }: { settings: Record<str
           <h4 className="mb-4 font-bold text-white">دسترسی سریع</h4>
           <ul className="space-y-2 text-sm">
             {NAV.map((n) => <li key={n.href}><Link href={n.href} className="hover:text-white">{n.label}</Link></li>)}
+            <li><Link href="/visual-perception" className="hover:text-white">ادراک دیداری (تمرین رایگان)</Link></li>
             <li><Link href="/privacy" className="hover:text-white">حریم خصوصی</Link></li>
             <li><Link href="/login" className="hover:text-white">ورود مراجعین و همکاران</Link></li>
           </ul>
