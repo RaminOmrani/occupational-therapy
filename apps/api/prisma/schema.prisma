@@ -407,6 +407,22 @@ model Discount {
   createdAt  DateTime  @default(now())
 }
 
+// ---------- دانلود فایل‌های رایگان سایت (شماره قبل از دانلود) ----------
+model ResourceDownload {
+  id         String   @id @default(cuid())
+  resource   String   // کلید فایل در apps/api/src/lib/resources.ts (مثلاً tafavot)
+  phone      String
+  name       String?
+  childAge   String?
+  count      Int      @default(1)
+  leadId     String?  // اگر به لیدهای CRM منتقل شد
+  createdAt  DateTime @default(now())
+  lastAt     DateTime @default(now())
+
+  @@unique([resource, phone])
+  @@index([createdAt])
+}
+
 // ---------- انتقادات و پیشنهادات ----------
 model Feedback {
   id          String    @id @default(cuid())

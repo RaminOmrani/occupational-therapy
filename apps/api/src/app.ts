@@ -29,6 +29,7 @@ import { consentsRouter } from "./routes/consents.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { reportsRouter } from "./routes/reports.js";
 import { backupsRouter } from "./routes/backups.js";
+import { publicDownloadsRouter, downloadsRouter } from "./routes/downloads.js";
 
 export function createApp() {
   const app = express();
@@ -65,6 +66,8 @@ export function createApp() {
   app.use("/api/uploads", uploadsRouter);
   app.use("/api/public/booking", publicBookingRouter);
   app.use("/api/public/survey", publicSurveyRouter);
+  app.use("/api/public/downloads", publicDownloadsRouter);
+  app.use("/api/downloads", downloadsRouter);
   app.use("/api/bookings", bookingsRouter);
   app.use("/api/questionnaires", questionnairesRouter);
   app.use("/api/messages", messagesRouter);

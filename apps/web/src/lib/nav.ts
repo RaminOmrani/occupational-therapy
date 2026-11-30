@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, ClipboardCheck, ReceiptText, Hourglass, HandCoins, Stethoscope, LayoutDashboard, Users, UserPlus, CalendarDays, ClipboardList, Activity, TrendingUp, NotebookPen, Wallet, MessageSquareText, Cake, Newspaper, MessageSquareHeart, UserCog, Settings, FolderHeart, Dumbbell, UserCircle, CalendarCheck, Globe, MessageCircle, BarChart3, FileSignature } from "lucide-react";
+import { BookOpen, ClipboardCheck, ReceiptText, Hourglass, HandCoins, Stethoscope, LayoutDashboard, Users, UserPlus, CalendarDays, ClipboardList, Activity, TrendingUp, NotebookPen, Wallet, MessageSquareText, Cake, Newspaper, MessageSquareHeart, UserCog, Settings, FolderHeart, Dumbbell, UserCircle, CalendarCheck, Globe, MessageCircle, BarChart3, FileSignature, FileDown } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -29,6 +29,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/panel/messages", label: "پیام‌ها", icon: MessageCircle, roles: ["ADMIN", "SECRETARY", "THERAPIST"], group: "کلینیک" },
   { href: "/panel/leads", label: "لیدها (CRM)", icon: UserPlus, roles: ["ADMIN", "SECRETARY"], group: "کلینیک" },
   { href: "/panel/crm/birthdays", label: "تولدها", icon: Cake, roles: ["ADMIN", "SECRETARY"], group: "کلینیک" },
+  { href: "/panel/downloads", label: "دانلودکنندگان فایل‌ها", icon: FileDown, roles: ["ADMIN", "SECRETARY"], group: "کلینیک" },
   { href: "/panel/forms/intake", label: "شرح حال اولیه", icon: ClipboardList, roles: ["ADMIN", "THERAPIST", "SECRETARY"], group: "فرم‌های بالینی" },
   { href: "/panel/forms/assessments", label: "ارزیابی‌ها", icon: Activity, roles: ["ADMIN", "THERAPIST", "SECRETARY"], group: "فرم‌های بالینی" },
   { href: "/panel/questionnaires", label: "پرسشنامه‌ها و تحلیل آزمون", icon: ClipboardCheck, roles: ["ADMIN", "SECRETARY", "THERAPIST"], group: "فرم‌های بالینی" },

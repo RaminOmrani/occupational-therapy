@@ -41,6 +41,7 @@ All enums are stored as strings (allowed values in `packages/shared/src/constant
   (method, reference, `groupId` receipt), **WalletTransaction**, **Discount**, **PaymentIntent** (online
   gateway attempts and manual card-to-card claims), **CashEntry** (non-patient cash in/out of the daily box).
   Rules in [finance.md](finance.md).
+- **ResourceDownload** — phone (+ optional name, child age) left before downloading a free file; unique per (resource, phone), `count` of repeat downloads, optional `leadId` after «افزودن به لیدها». Files live in `apps/api/assets/downloads`, registry in `apps/api/src/lib/resources.ts`.
 - Website: **Service** (SEO service pages with FAQ JSON, `slug`), **Article** (type ARTICLE/VIDEO/PODCAST/BOOK,
   HTML or markdown, optional service link), **Feedback**.
 - Messaging/notifications: **Message** (patient ↔ staff), **Notification** (in-app), **SurveyToken**
@@ -74,6 +75,8 @@ Mounted in `apps/api/src/app.ts`. `GET /api/health` for liveness.
 /api/public          GET /clinic · POST /contact · POST /feedback
 /api/public/booking  GET /config · GET /slots · POST /
 /api/public/survey   GET /:token · POST /:token
+/api/public/downloads POST /:key (phone [+name, childAge] → download link) · GET /:key/file?t=<id>[&inline=1]
+/api/downloads       GET / · GET /export.csv · POST /:id/lead · DELETE /:id (admin)   — phones captured before free-file downloads
 /api/patients        GET / · GET /lookup · GET /birthdays · POST / · GET /:id · PATCH /:id · POST /:id/account · POST /:id/reset-password · DELETE /:id · GET /:id/timeline
 /api/leads           GET / · POST /quick · POST / · GET /:id · PATCH /:id · POST /:id/activities · POST /:id/sms · DELETE /:id
 /api/appointments    GET / · GET /mine · POST / · PATCH /:id · POST /recurring · DELETE /:id · POST /fix-day · POST /copy-day · GET /stats
@@ -109,7 +112,7 @@ List filters use query strings such as `q`, `status`, `therapistId`, `patientId`
 ## Web app highlights (`apps/web/src`)
 
 - Public: `/`, `/services`, `/services/[slug]`, `/team`, `/team/[slug]`, `/media`, `/media/[slug]`, `/book`,
-  `/contact`, `/about`, `/app`, `/privacy`, `/tests/sensory-profile`, `/survey/[token]`, `/offline`.
+  `/visual-perception`, `/visual-perception/differences` (+ `/tamrin` redirect), `/contact`, `/about`, `/app`, `/privacy`, `/tests/sensory-profile`, `/survey/[token]`, `/offline`.
 - SEO: `lib/seo.tsx` (metadata, canonical, JSON-LD: MedicalClinic, WebSite, Breadcrumb, MedicalTherapy, FAQ,
   Person, Article), `sitemap.ts`, `robots.ts`; verification meta tags and files from SEO settings
   (`seo.verificationMeta`, `seo.verificationFiles`, served by middleware → `app/verify-file/[name]`).

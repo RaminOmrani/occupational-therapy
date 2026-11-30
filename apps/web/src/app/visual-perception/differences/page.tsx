@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicNav, PublicFooter } from "@/components/layout/PublicShell";
+import { DownloadGate } from "@/components/downloads/DownloadGate";
 import { publicContext, pageMeta, JsonLd, breadcrumbJsonLd, cleanName } from "@/lib/seo";
 
 const PATH = "/visual-perception/differences";
-const PDF = "/downloads/zehnesabz-tafavot.pdf";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { s } = await publicContext();
@@ -39,13 +39,12 @@ export default async function DifferencesPage() {
             <p className="mt-4 leading-8 text-slate-600">
               تشخیص تفاوت‌ها یکی از مهارت‌های ادراک دیداری است. این فایل ۳۲ تمرین «کدام تصویر با بقیه فرق دارد؟» دارد که بر اساس سن مرتب شده‌اند، به‌همراه جدول رشد مهارت تشخیص شباهت و تفاوت در کودکان و راهنمای کوتاه برای والدین. فایل را دانلود کنید و در خانه با کودکتان تمرین کنید؛ می‌توانید آن را روی گوشی ببینید یا چاپ کنید.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a href={PDF} download className="btn-primary px-6 py-3 text-base">⬇ دانلود فایل PDF</a>
-              <a href={PDF} target="_blank" rel="noopener" className="btn-secondary px-5 py-3">مشاهده آنلاین</a>
+            <div className="mt-6">
+              <DownloadGate resource="tafavot" ages={["۲ تا ۳ سال", "۳ تا ۴ سال", "۴ تا ۵ سال", "۵ سال به بالا"]} />
             </div>
             <p className="mt-3 text-xs text-slate-400">۳۷ صفحه، اندازه A4، حدود ۴ مگابایت</p>
           </div>
-          <a href={PDF} target="_blank" rel="noopener" className="block overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-card">
+          <a href="#download" className="block overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/downloads/tafavot-cover.jpg" alt="جدول رشد مهارت تشخیص شباهت و تفاوت در کودکان" className="w-full" />
           </a>
