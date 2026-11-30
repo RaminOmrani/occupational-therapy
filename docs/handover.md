@@ -1,6 +1,6 @@
 # Handover: history, status and open work
 
-Last updated: 2026-11-08. Keep this file current when you finish a piece of work (add to "Status" and
+Last updated: 2026-11-30. Keep this file current when you finish a piece of work (add to "Status" and
 "Open items"). Read [AGENTS.md](../AGENTS.md) first for rules and conventions.
 
 ## The clinic (facts used on the site — keep them in sync with settings)
@@ -27,6 +27,8 @@ Timeline (by commit date):
 | 10-04 | Patient debts + high-debt SMS; therapist case stats; new logo icons; Sensory Profile 2 questionnaire (approval flow, public test, analysis) |
 | 10-17 | Domain verification (meta/file from panel) and eNamad badge |
 | 10-24/25 | Zibal gateway; one-receipt payments + rebalancing; actual session amount = karkard; credit (prepayment); panel help page; staff redirect after online payment |
+| 11-08 | Handover docs (AGENTS.md, docs/*) |
+| 11-30 | Free PDF «تمرین‌های تشخیص تفاوت» (cover + 32 worksheets: 8 for 2–3, 6 for 3–4, 18 for 4+) at `/downloads/zehnesabz-tafavot.pdf`, landing page `/tamrin` for the Instagram smart-DM link |
 
 ## Status (what exists and works)
 
@@ -48,6 +50,7 @@ Timeline (by commit date):
 - **SMS:** Melipayamak shared line; every automatic SMS has a toggle; templates and pattern codes in panel.
 - **Admin:** users (therapist profile, public slug, credentials, analyst flag), settings for everything,
   audit log, backups, management reports, help page.
+- **Downloads:** static files in `apps/web/public/downloads/`; `/tamrin` is the landing page for the worksheet PDF (built from the owner's images with an HTML→Chromium PDF script; to change it, regenerate the PDF and replace the file, keeping the same name so old links keep working).
 - **Android:** Cafe Bazaar app `com.zehnesabz.twa` (TWA via PWABuilder). Web changes reach it automatically.
 
 ## Open items (as of the last session)
