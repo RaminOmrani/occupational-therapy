@@ -66,9 +66,43 @@ const submitSchema = z.object({
   responseId: zOptionalString,
 });
 
+/** لید CRM برای مهمانی که شماره داده (اگر مراجع کلینیک نباشد) */
+async function guestLead(phone: string, def: { title: string }, respondentName: string | null, subjectName: string | null, subjectAge: string | null, note: string): Promise<string | null> {
+  const patient = await prisma.patient.findFirst({ where: { phone }, select: { id: true } });
+  if (patient) return null;
+  const existing = await prisma.lead.findFirst({ where: { phone, status: { in: ["NEW", "CONTACTED", "INTERESTED"] } } });
+  const [firstName, ...rest] = (respondentName ?? "").trim().split(/\s+/).filter(Boolean);
+  const lead = existing ?? (await prisma.lead.create({ data: { leadNumber: await nextNumber("lead", "L-"), firstName: firstName ?? "مراجع سایت", lastName: rest.join(" "), phone, source: "WEBSITE", interest: `${def.title}${subjectName ? ` برای ${subjectName}` : ""}` } }));
+  await prisma.leadActivity.create({ data: { leadId: lead.id, type: "NOTE", content: `${note}${subjectName ? ` (کودک: ${subjectName}${subjectAge ? `، سن ${subjectAge}` : ""})` : subjectAge ? ` (سن کودک: ${subjectAge})` : ""}`, byName: "سایت" } });
+  return lead.id;
+}
+
+const startLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { message: "درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید" } });
+
+/**
+ * مهمان سایت قبل از شروع آزمون شماره می‌دهد؛ یک ردیف «شروع‌شده» ساخته می‌شود تا اگر آزمون را نیمه‌کاره رها کرد،
+ * کلینیک بتواند تماس بگیرد. شناسه برگشتی هنگام ارسال پاسخ‌ها فرستاده می‌شود.
+ */
+questionnairesRouter.post("/start/:type", startLimiter, async (req, res) => {
+  const def = defOf(String(req.params.type));
+  const body = validate(z.object({ phone: z.string().min(10, "شماره موبایل را وارد کنید"), respondentName: zOptionalString, subjectName: zOptionalString, subjectAge: zOptionalString }), req.body);
+  const phone = normalizePhone(body.phone);
+  if (!isValidMobile(phone)) throw badRequest("شماره موبایل معتبر نیست (مثال: ۰۹۱۲۱۲۳۴۵۶۷)");
+  const clip = (v?: string | null) => (v?.trim() ? v.trim().slice(0, 80) : null);
+  const extra = { respondentName: clip(body.respondentName), subjectName: clip(body.subjectName), subjectAge: clip(body.subjectAge) };
+  const recent = await prisma.questionnaireResponse.findFirst({ where: { type: def.type, source: "PUBLIC", status: "STARTED", respondentPhone: phone, createdAt: { gte: new Date(Date.now() - 7 * 86400_000) } }, orderBy: { createdAt: "desc" } });
+  if (recent) {
+    await prisma.questionnaireResponse.update({ where: { id: recent.id }, data: { respondentName: extra.respondentName ?? recent.respondentName, subjectName: extra.subjectName ?? recent.subjectName, subjectAge: extra.subjectAge ?? recent.subjectAge } });
+    return res.json({ id: recent.id });
+  }
+  const leadId = await guestLead(phone, def, extra.respondentName, extra.subjectName, extra.subjectAge, `${def.title} را در سایت شروع کرد`);
+  const r = await prisma.questionnaireResponse.create({ data: { ...extra, type: def.type, source: "PUBLIC", status: "STARTED", respondentPhone: phone, leadId } });
+  res.status(201).json({ id: r.id });
+});
+
 /**
  * مراجع عضو (وارد شده): پاسخ در پرونده خودش ثبت می‌شود (اگر پرسشنامه ارسال‌شده‌ای داشته باشد همان تکمیل می‌شود).
- * مهمان سایت: نام، شماره و نام کودک لازم است؛ به‌عنوان لید در CRM ثبت می‌شود تا کلینیک پیگیری کند.
+ * مهمان سایت: شماره لازم است (معمولاً قبل از شروع با /start ثبت شده)؛ به‌عنوان لید در CRM ثبت می‌شود و نتیجه (جدول طبقه‌ها) همان لحظه برمی‌گردد.
  */
 questionnairesRouter.post("/submit/:type", submitLimiter, async (req, res) => {
   const def = defOf(String(req.params.type));
@@ -94,23 +128,27 @@ questionnairesRouter.post("/submit/:type", submitLimiter, async (req, res) => {
   }
 
   // مهمان (یا کارمندی که از سایت عمومی تکمیل می‌کند)
-  if (!body.respondentName || body.respondentName.length < 2) throw badRequest("نام و نام خانوادگی تکمیل‌کننده را بنویسید");
-  if (!body.subjectName) throw badRequest("نام کودک را بنویسید");
+  const result = scoreQuestionnaire(def, v.clean);
+  // مسیر جدید: شماره قبل از شروع ثبت شده (ردیف «شروع‌شده»)
+  if (body.responseId) {
+    const started = await prisma.questionnaireResponse.findFirst({ where: { id: body.responseId, source: "PUBLIC", status: "STARTED" } });
+    if (started) {
+      const r = await prisma.questionnaireResponse.update({
+        where: { id: started.id },
+        data: { answers, scores, status: "SUBMITTED", submittedAt: new Date(), respondentName: extra.respondentName ?? started.respondentName, subjectName: extra.subjectName ?? started.subjectName, subjectAge: extra.subjectAge ?? started.subjectAge },
+      });
+      if (r.leadId) await prisma.leadActivity.create({ data: { leadId: r.leadId, type: "NOTE", content: `${def.title} را در سایت کامل کرد`, byName: "سایت" } });
+      await notifySubmitted(r.id);
+      return res.status(201).json({ ok: true, id: r.id, member: false, scores: result });
+    }
+  }
   const phone = normalizePhone(body.respondentPhone ?? "");
   if (!isValidMobile(phone)) throw badRequest("شماره موبایل معتبر نیست (مثال: 09123456789)");
-  let leadId: string | null = null;
-  const patient = await prisma.patient.findFirst({ where: { phone }, select: { id: true } });
-  if (!patient) {
-    const existing = await prisma.lead.findFirst({ where: { phone, status: { in: ["NEW", "CONTACTED", "INTERESTED"] } } });
-    const [firstName, ...rest] = body.respondentName.trim().split(/\s+/);
-    const lead = existing ?? (await prisma.lead.create({ data: { leadNumber: await nextNumber("lead", "L-"), firstName, lastName: rest.join(" "), phone, source: "WEBSITE", interest: `${def.title} برای ${body.subjectName}` } }));
-    leadId = lead.id;
-    await prisma.leadActivity.create({ data: { leadId: lead.id, type: "NOTE", content: `${def.title} را از سایت تکمیل کرد (کودک: ${body.subjectName}${body.subjectAge ? `، سن ${body.subjectAge}` : ""})`, byName: "سایت" } });
-  }
+  const leadId = await guestLead(phone, def, extra.respondentName, extra.subjectName, extra.subjectAge, `${def.title} را از سایت تکمیل کرد`);
   // پاسخ مهمان مستقیم به پرونده وصل نمی‌شود؛ اگر شماره با مراجعی یکی باشد، کارکنان در بخش تحلیل آن را متصل می‌کنند
   const r = await prisma.questionnaireResponse.create({ data: { ...extra, type: def.type, source: "PUBLIC", status: "SUBMITTED", respondentPhone: phone, leadId, answers, scores, submittedAt: new Date() } });
   await notifySubmitted(r.id);
-  res.status(201).json({ ok: true, id: r.id, member: false });
+  res.status(201).json({ ok: true, id: r.id, member: false, scores: result });
 });
 
 questionnairesRouter.use(requireAuth);

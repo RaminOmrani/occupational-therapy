@@ -12,9 +12,9 @@ import { Button, Card, EmptyState, PageHeader, Spinner, Tabs, useConfirm } from 
 import { cn } from "@/lib/utils";
 import { HelpLink } from "@/components/help/HelpLink";
 
-const TABS = ["PENDING_APPROVAL", "ASSIGNED", "SUBMITTED", "ANALYZED", "DECLINED"] as const;
-const TAB_LABELS: Record<string, string> = { PENDING_APPROVAL: "در انتظار تأیید", ASSIGNED: "منتظر تکمیل", SUBMITTED: "منتظر تحلیل", ANALYZED: "تحلیل‌شده", DECLINED: "ارسال نشد" };
-const STATUS_TONE: Record<string, string> = { PENDING_APPROVAL: "bg-amber-400/15 text-amber-700", ASSIGNED: "bg-violet-100 text-violet-700", SUBMITTED: "bg-coral-500/10 text-coral-700", ANALYZED: "bg-sage-100 text-sage-700", DECLINED: "bg-sand-200 text-slate-500" };
+const TABS = ["PENDING_APPROVAL", "ASSIGNED", "STARTED", "SUBMITTED", "ANALYZED", "DECLINED"] as const;
+const TAB_LABELS: Record<string, string> = { PENDING_APPROVAL: "در انتظار تأیید", ASSIGNED: "منتظر تکمیل", STARTED: "نیمه‌کاره در سایت", SUBMITTED: "منتظر تحلیل", ANALYZED: "تحلیل‌شده", DECLINED: "ارسال نشد" };
+const STATUS_TONE: Record<string, string> = { PENDING_APPROVAL: "bg-amber-400/15 text-amber-700", ASSIGNED: "bg-violet-100 text-violet-700", STARTED: "bg-sky-100 text-sky-700", SUBMITTED: "bg-coral-500/10 text-coral-700", ANALYZED: "bg-sage-100 text-sage-700", DECLINED: "bg-sand-200 text-slate-500" };
 
 function Inner() {
   const sp = useSearchParams();
@@ -51,12 +51,14 @@ function Inner() {
                     <span className="flex gap-1"><Button size="sm" onClick={() => approve(q)} icon={<Check className="h-4 w-4" />}>تأیید و ارسال</Button><Button size="sm" variant="secondary" onClick={() => decline(q)} icon={<X className="h-4 w-4" />}>نه</Button></span>
                   ) : ["SUBMITTED", "ANALYZED"].includes(q.status) ? (
                     <Link href={`/panel/questionnaires/${q.id}`} className="text-xs font-medium text-brand-600 hover:underline">{q.status === "SUBMITTED" && data.canAnalyze ? "تحلیل آزمون" : "مشاهده"}</Link>
+                  ) : q.status === "STARTED" && q.respondentPhone ? (
+                    <a href={`tel:${q.respondentPhone}`} className="text-xs font-medium text-brand-600 hover:underline">تماس</a>
                   ) : null}
                 </td>
               </tr>
             ))}</tbody>
           </table>
-        ) : <EmptyState title="موردی نیست" description={tab === "PENDING_APPROVAL" ? "با ثبت هر مراجع جدید یا جلسه ارزیابی، اینجا از شما پرسیده می‌شود که پرسشنامه برایش ارسال شود یا نه." : undefined} />}
+        ) : <EmptyState title="موردی نیست" description={tab === "PENDING_APPROVAL" ? "با ثبت هر مراجع جدید یا جلسه ارزیابی، اینجا از شما پرسیده می‌شود که پرسشنامه برایش ارسال شود یا نه." : tab === "STARTED" ? "کسانی که در سایت شماره داده‌اند و آزمون را شروع کرده‌اند ولی هنوز کامل نکرده‌اند." : undefined} />}
       </Card>
     </>
   );

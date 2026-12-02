@@ -1,8 +1,9 @@
 /**
  * پرسشنامه‌هایی که مراجع یا والد او خودش تکمیل می‌کند.
  * فعلاً: آزمون پروفایل حسی ۲ (نسخه کودک، تکمیل توسط والد/مراقب) طبق فرم کاغذی کلینیک.
- * نمره هر سؤال ۰ تا ۵ است؛ جمع هر حوزه و هر ربع (جستجوگری، اجتناب، حساسیت، ثبت حسی) خودکار محاسبه می‌شود
- * و تفسیر نهایی فقط توسط کاردرمانگر انجام می‌شود (هیچ برچسب تشخیصی خودکار داده نمی‌شود).
+ * نمره هر سؤال ۰ تا ۵ است؛ جمع هر حوزه و هر ربع (جستجوگری، اجتناب، حساسیت، ثبت حسی) خودکار محاسبه می‌شود.
+ * هر جمع با جدول نمرات برش کلینیک (فایل Less than others) در یکی از ۵ طبقه «خیلی کمتر از دیگران» تا
+ * «خیلی بیشتر از دیگران» قرار می‌گیرد؛ این مقایسه با همسالان است، نه تشخیص. تفسیر نهایی با کاردرمانگر است.
  */
 
 export const QUESTIONNAIRE_TYPES = ["SENSORY_PROFILE_2"] as const;
@@ -11,6 +12,8 @@ export type QuestionnaireType = (typeof QUESTIONNAIRE_TYPES)[number];
 export interface QuestionnaireItem {
   no: number;
   text: string;
+  /** در جمع نمره خام حوزه حساب نمی‌شود (ستاره‌دار در فرم اصلی)؛ فقط در ربع خودش حساب می‌شود */
+  notInSection?: boolean;
 }
 export interface QuestionnaireSection {
   key: string;
@@ -33,9 +36,20 @@ export interface QuestionnaireDef {
   scale: { value: number; label: string; hint: string }[];
   sections: QuestionnaireSection[];
   quadrants: QuestionnaireQuadrant[];
+  /** حد بالای هر طبقه برای هر حوزه/ربع: [خیلی کمتر، کمتر، مانند اکثر، بیشتر، خیلی بیشتر]؛ ۱- یعنی آن طبقه وجود ندارد */
+  norms?: Record<string, [number, number, number, number, number]>;
 }
 
-const s = (no: number, text: string): QuestionnaireItem => ({ no, text });
+/** طبقه‌های جدول نمرات (به ترتیب) */
+export const SCORE_BANDS = [
+  { key: "muchLess", label: "خیلی کمتر از دیگران", en: "Much less than others" },
+  { key: "less", label: "کمتر از دیگران", en: "Less than others" },
+  { key: "typical", label: "مانند اکثر کودکان", en: "Just like the majority of others" },
+  { key: "more", label: "بیشتر از دیگران", en: "More than others" },
+  { key: "muchMore", label: "خیلی بیشتر از دیگران", en: "Much more than others" },
+] as const;
+
+const s = (no: number, text: string, notInSection?: true): QuestionnaireItem => (notInSection ? { no, text, notInSection } : { no, text });
 
 export const SENSORY_PROFILE_2: QuestionnaireDef = {
   type: "SENSORY_PROFILE_2",
@@ -78,7 +92,7 @@ export const SENSORY_PROFILE_2: QuestionnaireDef = {
         s(12, "برای پیدا کردن اشیایی که از نظر دیگران معلوم هستند به کمک نیاز دارد."),
         s(13, "بیش از همسالانش در برابر تابش نورهای درخشان اذیت می‌شود."),
         s(14, "افراد را هنگامی که در اتاق حرکت می‌کنند تماشا می‌کند."),
-        s(15, "در برابر تابش نورهای درخشان اذیت می‌شود (مثلاً داخل ماشین، خود را از نور خورشید که از پنجره می‌تابد پنهان می‌کند)."),
+        s(15, "در برابر تابش نورهای درخشان اذیت می‌شود (مثلاً داخل ماشین، خود را از نور خورشید که از پنجره می‌تابد پنهان می‌کند).", true),
       ],
     },
     {
@@ -192,7 +206,7 @@ export const SENSORY_PROFILE_2: QuestionnaireDef = {
         s(83, "از این شاخه به آن شاخه می‌پرد؛ در نتیجه نمی‌تواند کارهایش را تکمیل کند."),
         s(84, "به آسانی گیج و سردرگم می‌شود."),
         s(85, "به سختی می‌تواند اشیا را در یک پس‌زمینه شلوغ پیدا کند (برای مثال پیدا کردن کفش‌هایش در یک اتاق به‌هم‌ریخته یا مدادش در یک کشوی پر از خرت و پرت)."),
-        s(86, "به نظر می‌رسد نسبت به ورود افراد به اتاق بی‌توجه است."),
+        s(86, "به نظر می‌رسد نسبت به ورود افراد به اتاق بی‌توجه است.", true),
       ],
     },
   ],
@@ -203,11 +217,28 @@ export const SENSORY_PROFILE_2: QuestionnaireDef = {
     { key: "sensitivity", title: "حساسیت حسی", description: "میزان توجه و واکنش کودک به محرک‌های حسی", items: [3, 4, 6, 7, 9, 13, 16, 19, 20, 44, 45, 46, 47, 52, 69, 73, 77, 78, 84] },
     { key: "registration", title: "ثبت حسی", description: "میزان از دست دادن یا متوجه نشدن محرک‌های حسی", items: [8, 12, 23, 24, 26, 33, 34, 35, 36, 37, 38, 39, 40, 53, 54, 57, 62, 76, 79, 80, 85, 86] },
   ],
+  // جدول نمرات برش (Less than others / More than others) — فایل کلینیک
+  norms: {
+    seeking: [6, 19, 47, 60, 95],
+    avoiding: [7, 20, 46, 59, 100],
+    sensitivity: [6, 17, 42, 53, 95],
+    registration: [6, 18, 43, 55, 110],
+    auditory: [2, 9, 24, 31, 40],
+    visual: [4, 8, 17, 21, 30],
+    touch: [0, 7, 21, 28, 55],
+    movement: [1, 6, 18, 24, 40],
+    proprioceptive: [0, 4, 15, 19, 40],
+    oral: [-1, 7, 24, 32, 50],
+    behavioral: [1, 8, 22, 29, 45],
+    socioemotional: [2, 12, 31, 41, 70],
+    attentional: [0, 8, 24, 31, 50],
+  },
 };
 
 export const QUESTIONNAIRES: Record<QuestionnaireType, QuestionnaireDef> = { SENSORY_PROFILE_2: SENSORY_PROFILE_2 };
 
 export const QUESTIONNAIRE_STATUS_LABELS: Record<string, string> = {
+  STARTED: "شروع‌شده در سایت؛ تکمیل نشده",
   PENDING_APPROVAL: "در انتظار تأیید منشی",
   ASSIGNED: "ارسال‌شده؛ منتظر تکمیل",
   SUBMITTED: "تکمیل‌شده؛ منتظر تحلیل",
@@ -232,6 +263,9 @@ export interface QuestionnaireScoreRow {
   max: number;
   answered: number;
   count: number;
+  /** اندیس طبقه در SCORE_BANDS (اگر جدول نمرات برای این ردیف تعریف شده باشد) */
+  band?: number;
+  bandLabel?: string;
 }
 export interface QuestionnaireScores {
   answered: number;
@@ -246,15 +280,25 @@ export function questionnaireItemCount(def: QuestionnaireDef) {
   return def.sections.reduce((n, sec) => n + sec.items.length, 0);
 }
 
-/** جمع نمرات هر حوزه و هر ربع؛ فقط جمع خام (بدون برچسب تشخیصی) */
+/** طبقه نمره خام طبق جدول نمرات؛ null اگر جدولی برای این ردیف نباشد */
+export function scoreBand(def: QuestionnaireDef, key: string, score: number): number | null {
+  const n = def.norms?.[key];
+  if (!n) return null;
+  for (let i = 0; i < n.length; i++) if (n[i] >= 0 && score <= n[i]) return i;
+  return n.length - 1;
+}
+
+/** جمع نمرات هر حوزه و هر ربع + طبقه هر کدام طبق جدول نمرات (مقایسه با همسالان، نه تشخیص) */
 export function scoreQuestionnaire(def: QuestionnaireDef, answers: QuestionnaireAnswers): QuestionnaireScores {
   const top = Math.max(...def.scale.map((x) => x.value));
   const val = (no: number) => { const v = answers[String(no)]; return typeof v === "number" && v >= 0 && v <= top ? v : null; };
   const row = (key: string, title: string, nos: number[]): QuestionnaireScoreRow => {
     const vals = nos.map(val);
-    return { key, title, score: vals.reduce<number>((a, v) => a + (v ?? 0), 0), max: nos.length * top, answered: vals.filter((v) => v !== null).length, count: nos.length };
+    const score = vals.reduce<number>((a, v) => a + (v ?? 0), 0);
+    const band = scoreBand(def, key, score);
+    return { key, title, score, max: nos.length * top, answered: vals.filter((v) => v !== null).length, count: nos.length, ...(band !== null ? { band, bandLabel: SCORE_BANDS[band].label } : {}) };
   };
-  const sections = def.sections.map((sec) => row(sec.key, sec.title, sec.items.map((i) => i.no)));
+  const sections = def.sections.map((sec) => row(sec.key, sec.title, sec.items.filter((i) => !i.notInSection).map((i) => i.no)));
   const quadrants = def.quadrants.map((q) => row(q.key, q.title, q.items));
   const all = def.sections.flatMap((sec) => sec.items.map((i) => i.no));
   const t = row("total", "جمع کل", all);

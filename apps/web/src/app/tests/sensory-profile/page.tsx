@@ -33,8 +33,9 @@ export default async function SensoryProfilePage() {
         <ul className="mt-4 grid gap-2 text-xs text-slate-600 sm:grid-cols-3">
           <li className="card px-4 py-3"><b className="num block text-lg text-brand-800">{toPersianDigits(count)}</b>سؤال در ۹ حوزه</li>
           <li className="card px-4 py-3"><b className="block text-lg text-brand-800">حدود ۲۰ دقیقه</b>زمان تقریبی تکمیل</li>
-          <li className="card px-4 py-3"><b className="block text-lg text-brand-800">بررسی توسط کاردرمانگر</b>نتیجه پس از بررسی اعلام می‌شود</li>
+          <li className="card px-4 py-3"><b className="block text-lg text-brand-800">نتیجه فوری + بررسی کاردرمانگر</b>جدول نتیجه بلافاصله نمایش داده می‌شود و کاردرمانگر هم آن را بررسی می‌کند</li>
         </ul>
+        <p className="mt-4 text-xs leading-6 text-slate-500">در پایان، نمره هر بخش با کودکان هم‌سن مقایسه می‌شود و در یکی از پنج طبقه «خیلی کمتر از دیگران»، «کمتر از دیگران»، «مانند اکثر کودکان»، «بیشتر از دیگران» یا «خیلی بیشتر از دیگران» قرار می‌گیرد.</p>
         <p className="mt-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-xs leading-6 text-slate-600">این ابزار به‌تنهایی تشخیص‌دهنده اختلال نیست و نتایج آن باید در کنار سایر اطلاعات مربوط به رشد و عملکرد کودک و با نظر متخصص تفسیر شود.</p>
         <div className="mt-6">
           <QuestionnaireForm def={def} loginHref={`/login?next=${encodeURIComponent(PATH)}`} />

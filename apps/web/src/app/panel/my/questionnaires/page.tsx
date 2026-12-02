@@ -41,7 +41,7 @@ export default function MyQuestionnairesPage() {
               )}
               {q.scores && (
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {q.scores.quadrants.map((r: any) => <div key={r.key} className="rounded-xl bg-sand-100 px-3 py-2 text-xs"><p className="text-slate-500">{r.title}</p><p className="num mt-0.5 font-bold">{toPersianDigits(r.score)} <span className="text-[10px] font-normal text-slate-400">از {toPersianDigits(r.max)}</span></p></div>)}
+                  {q.scores.quadrants.map((r: any) => <div key={r.key} className="rounded-xl bg-sand-100 px-3 py-2 text-xs"><p className="text-slate-500">{r.title}</p><p className="num mt-0.5 font-bold">{toPersianDigits(r.score)} <span className="text-[10px] font-normal text-slate-400">از {toPersianDigits(r.max)}</span></p>{r.bandLabel && <p className="mt-0.5 text-[11px] font-bold text-brand-700">{r.bandLabel}</p>}</div>)}
                 </div>
               )}
             </Card>

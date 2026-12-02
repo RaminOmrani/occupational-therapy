@@ -35,7 +35,7 @@ All enums are stored as strings (allowed values in `packages/shared/src/constant
   **DailyPerformance**, **TreatmentGoal**, **HomeProgram**, **Document** (uploaded files).
 - **QuestionnaireResponse** — patient/parent-filled questionnaires (currently Sensory Profile 2, 86 items,
   definition in `packages/shared/src/questionnaires.ts`): status `PENDING_APPROVAL → ASSIGNED → SUBMITTED →
-  ANALYZED` or `DECLINED`, source `NEW_PATIENT | ASSESSMENT | STAFF | SELF | PUBLIC`, answers + computed scores
+  ANALYZED` or `DECLINED`, source `NEW_PATIENT | ASSESSMENT | STAFF | SELF | PUBLIC` (public guests start as `STARTED`), answers + computed scores
   JSON, analysis text, `shareWithPatient`, lead link for guests.
 - Finance: **Invoice** (`kind` `SESSION|DEBT|INVOICE`, items JSON, discount, `paid`, status), **Payment**
   (method, reference, `groupId` receipt), **WalletTransaction**, **Discount**, **PaymentIntent** (online
@@ -83,7 +83,7 @@ Mounted in `apps/api/src/app.ts`. `GET /api/health` for liveness.
 /api/bookings        GET / · POST /:id/approve · POST /:id/reject
 /api/waitlist        GET / · POST / · PATCH /:id · DELETE /:id
 /api/forms           intake | assessments | progress | daily | goals | home-programs (CRUD) · GET /assessments/trend/:patientId · POST /home-programs/:id/complete
-/api/questionnaires  POST /submit/:type (public or patient) · GET /my · GET / · GET /:id · POST /send · POST /:id/approve · POST /:id/decline · POST /:id/link · PATCH /:id/analysis · DELETE /:id
+/api/questionnaires  POST /start/:type (public: phone → STARTED row) · POST /submit/:type (public or patient; guests get scores back) · GET /my · GET / · GET /:id · POST /send · POST /:id/approve · POST /:id/decline · POST /:id/link · PATCH /:id/analysis · DELETE /:id
 /api/finance         GET /patients/:id · GET /patients/:id/statement · POST /patients/:id/debts · POST /patients/:id/debt-reminder
                      PATCH|DELETE /debts/:id · GET|POST /invoices · POST /invoices/from-sessions · GET|PATCH /invoices/:id
                      GET|POST /payments · PATCH|DELETE /payments/:id (whole receipt) · POST /wallet · GET|POST /discounts · PATCH /discounts/:id

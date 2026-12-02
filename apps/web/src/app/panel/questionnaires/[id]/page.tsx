@@ -15,6 +15,7 @@ function Bar({ score, max, tone = "bg-brand-600" }: { score: number; max: number
   const pct = max ? Math.round((score / max) * 100) : 0;
   return <div className="h-2 w-full overflow-hidden rounded-full bg-sand-200"><div className={cn("h-full rounded-full", tone)} style={{ width: `${pct}%` }} /></div>;
 }
+const BAND_TEXT = ["text-sky-700", "text-sky-600", "text-sage-700", "text-amber-700", "text-coral-600"];
 const QUAD_TONES: Record<string, string> = { seeking: "bg-sage-500", avoiding: "bg-coral-500", sensitivity: "bg-amber-400", registration: "bg-violet-500" };
 
 /** تحلیل آزمون: جمع هر حوزه و ربع حسی، پاسخ‌ها و نوشتن تحلیل کاردرمانگر */
@@ -70,12 +71,13 @@ export default function QuestionnaireDetailPage() {
 
       {q.scores && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="ربع‌های حسی" subtitle="جمع نمره سؤال‌های هر ربع طبق جدول فرم (هر سؤال ۰ تا ۵)">
+          <Card title="ربع‌های حسی" subtitle="جمع نمره سؤال‌های هر ربع و طبقه آن طبق جدول نمرات (هر سؤال ۰ تا ۵)">
             <div className="space-y-4">
               {q.scores.quadrants.map((r: any) => (
                 <div key={r.key}>
                   <div className="mb-1 flex items-center justify-between text-sm"><span className="font-medium">{r.title}</span><span className="text-xs text-slate-400"><b className="num text-sm text-slate-800">{toPersianDigits(r.score)}</b> از <span className="num">{toPersianDigits(r.max)}</span> <span className="text-[10px]">(<span className="num">{toPersianDigits(r.count)}</span> سؤال)</span></span></div>
                   <Bar score={r.score} max={r.max} tone={QUAD_TONES[r.key]} />
+                  {r.bandLabel && <p className={cn("mt-1 text-xs font-bold", BAND_TEXT[r.band] ?? "text-slate-600")}>{r.bandLabel}</p>}
                   <p className="mt-1 text-[11px] text-slate-400">{def.quadrants.find((x) => x.key === r.key)?.description}</p>
                 </div>
               ))}
@@ -83,9 +85,9 @@ export default function QuestionnaireDetailPage() {
           </Card>
           <Card title="جمع نمرات حوزه‌ها" padded={false}>
             <table className="table">
-              <thead><tr><th>حوزه</th><th>نمره</th><th className="w-1/3"></th></tr></thead>
-              <tbody>{q.scores.sections.map((r: any) => <tr key={r.key}><td>{r.title}</td><td className="num whitespace-nowrap font-bold">{toPersianDigits(r.score)} <span className="text-xs font-normal text-slate-400">/ {toPersianDigits(r.max)}</span></td><td><Bar score={r.score} max={r.max} /></td></tr>)}</tbody>
-              <tfoot><tr className="bg-sand-50 font-bold"><td>جمع کل</td><td className="num">{toPersianDigits(q.scores.total)} <span className="text-xs font-normal text-slate-400">/ {toPersianDigits(q.scores.max)}</span></td><td /></tr></tfoot>
+              <thead><tr><th>حوزه</th><th>نمره</th><th>طبقه</th><th className="w-1/4"></th></tr></thead>
+              <tbody>{q.scores.sections.map((r: any) => <tr key={r.key}><td>{r.title}</td><td className="num whitespace-nowrap font-bold">{toPersianDigits(r.score)} <span className="text-xs font-normal text-slate-400">/ {toPersianDigits(r.max)}</span></td><td className={cn("whitespace-nowrap text-xs font-bold", BAND_TEXT[r.band] ?? "text-slate-400")}>{r.bandLabel ?? "—"}</td><td><Bar score={r.score} max={r.max} /></td></tr>)}</tbody>
+              <tfoot><tr className="bg-sand-50 font-bold"><td>جمع کل</td><td className="num">{toPersianDigits(q.scores.total)} <span className="text-xs font-normal text-slate-400">/ {toPersianDigits(q.scores.max)}</span></td><td /><td /></tr></tfoot>
             </table>
           </Card>
         </div>

@@ -1,6 +1,6 @@
 # Handover: history, status and open work
 
-Last updated: 2026-11-30. Keep this file current when you finish a piece of work (add to "Status" and
+Last updated: 2026-12-02. Keep this file current when you finish a piece of work (add to "Status" and
 "Open items"). Read [AGENTS.md](../AGENTS.md) first for rules and conventions.
 
 ## The clinic (facts used on the site — keep them in sync with settings)
@@ -29,6 +29,7 @@ Timeline (by commit date):
 | 10-24/25 | Zibal gateway; one-receipt payments + rebalancing; actual session amount = karkard; credit (prepayment); panel help page; staff redirect after online payment |
 | 11-08 | Handover docs (AGENTS.md, docs/*) |
 | 11-30 | Free PDF «ادراک دیداری — بخش تشخیص تفاوت‌ها» (cover + 32 worksheets: 8 for 2–3, 6 for 3–4, 18 for 4+) at `/downloads/zehnesabz-tafavot.pdf`, site section «ادراک دیداری» `/visual-perception` with sub-page «تشخیص تفاوت‌ها» `/visual-perception/differences`; `/tamrin` is a permanent short-link redirect for the Instagram smart-DM; phone number required before download (panel «دانلودکنندگان فایل‌ها») |
+| 12-02 | Online Sensory Profile 2 for followers: `/azmoon` → `/tests/sensory-profile`; phone first (`POST /questionnaires/start/:type`, status `STARTED`), instant result with 5 score bands from the clinic's cut-off table (`norms` in `packages/shared/src/questionnaires.ts`); items 15 and 86 excluded from their section raw scores (`notInSection`); panel tab «نیمه‌کاره در سایت» |
 
 ## Status (what exists and works)
 
@@ -42,7 +43,7 @@ Timeline (by commit date):
 - **Questionnaire (Sensory Profile 2):** new patient or assessment session → secretary approves in
   «پرسشنامه‌ها و تحلیل آزمون» → patient gets SMS (no link; says where to fill) + in-app notice → fills in panel
   or at `/tests/sensory-profile` (guests become CRM leads) → analysts (admin or `testAnalyst`) write analysis and
-  can share it with the patient. Item 48 was missing from the clinic's PDF; its text was taken from the standard
+  can share it with the patient. Guests on the site give a phone number before starting and see an instant result table (5 bands per quadrant/section from the clinic's cut-off table; bands are a comparison with peers, not a diagnosis). Item 48 was missing from the clinic's PDF; its text was taken from the standard
   SP2 form — owner was asked to confirm.
 - **Finance:** see [finance.md](finance.md). Settlement with actual amount, debts, credit, receipts, daily close
   (edit/delete receipts, misc cash entries), therapist earnings, high-debt alert (6,000,000 Toman default),

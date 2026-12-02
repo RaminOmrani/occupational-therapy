@@ -77,7 +77,7 @@ export async function assignQuestionnaire(id: string, byUserId: string) {
 export async function notifySubmitted(id: string) {
   const r = await prisma.questionnaireResponse.findUnique({ where: { id }, include: { patient: true } });
   if (!r) return;
-  const who = r.patient ? `${r.patient.firstName} ${r.patient.lastName} (${r.patient.fileNumber})` : `${r.subjectName ?? "بدون نام"}${r.respondentName ? ` — تکمیل‌کننده: ${r.respondentName}` : ""}${r.source === "PUBLIC" ? " (مهمان سایت)" : ""}`;
+  const who = r.patient ? `${r.patient.firstName} ${r.patient.lastName} (${r.patient.fileNumber})` : `${r.subjectName ?? r.respondentPhone ?? "بدون نام"}${r.respondentName ? ` — تکمیل‌کننده: ${r.respondentName}` : ""}${r.source === "PUBLIC" ? " (مهمان سایت)" : ""}`;
   await notifyStaff(r.patientId, "پرسشنامه تکمیل شد؛ آماده تحلیل", `«${titleOf(r.type)}» برای ${who} تکمیل شد`, `/panel/questionnaires/${id}`);
   if (r.patient?.userId) await notifyUser(r.patient.userId, "پرسشنامه شما ثبت شد", "پاسخ‌ها برای کاردرمانگر ارسال شد؛ پس از بررسی نتیجه اعلام می‌شود", "/panel/my/questionnaires");
 }
