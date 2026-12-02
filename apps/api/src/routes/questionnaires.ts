@@ -1,13 +1,13 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
-import { QUESTIONNAIRES, QUESTIONNAIRE_TYPES, isValidMobile, normalizePhone, scoreQuestionnaire, screeningOutcome, validateAnswers, type QuestionnaireType } from "@toranj/shared";
+import { QUESTIONNAIRES, QUESTIONNAIRE_TYPES, SCREENING_MESSAGES, isValidMobile, normalizePhone, scoreQuestionnaire, screeningOutcome, validateAnswers, type QuestionnaireType } from "@toranj/shared";
 import { prisma, parseJson } from "../lib/prisma.js";
 import { validate, zOptionalString } from "../lib/validate.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import { requireAuth, requireStaff, requireAdminOrSecretary, requireRole } from "../middleware/auth.js";
 import { nextNumber } from "../lib/numbering.js";
-import { getSettingBool } from "../lib/settings.js";
+import { getSetting, getSettingBool } from "../lib/settings.js";
 import { sendTemplateSms } from "../lib/sms/service.js";
 import { audit } from "../lib/audit.js";
 import { assignQuestionnaire, notifyAnalysisShared, notifySubmitted, DEFAULT_QUESTIONNAIRE } from "../lib/questionnaires.js";
@@ -85,7 +85,9 @@ async function guestOutcome(responseId: string, phone: string, subjectName: stri
   if (await getSettingBool("sms.autoScreening", true)) {
     await sendTemplateSms(outcome === "refer" ? "screening_refer" : "screening_typical", phone, { child: subjectName || "کودک شما" }, { related: { type: "questionnaire", id: responseId } }).catch((e) => console.error("screening sms", e));
   }
-  return outcome;
+  const d = SCREENING_MESSAGES[outcome];
+  const message = { title: (await getSetting(`screening.${outcome}Title`, d.title)) || d.title, text: (await getSetting(`screening.${outcome}Text`, d.text)) || d.text };
+  return { outcome, message };
 }
 
 const startLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { message: "درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید" } });
@@ -150,8 +152,8 @@ questionnairesRouter.post("/submit/:type", submitLimiter, async (req, res) => {
       });
       if (r.leadId) await prisma.leadActivity.create({ data: { leadId: r.leadId, type: "NOTE", content: `${def.title} را در سایت کامل کرد`, byName: "سایت" } });
       await notifySubmitted(r.id);
-      const outcome = await guestOutcome(r.id, r.respondentPhone ?? "", r.subjectName, result);
-      return res.status(201).json({ ok: true, id: r.id, member: false, outcome });
+      const res2 = await guestOutcome(r.id, r.respondentPhone ?? "", r.subjectName, result);
+      return res.status(201).json({ ok: true, id: r.id, member: false, ...res2 });
     }
   }
   const phone = normalizePhone(body.respondentPhone ?? "");
@@ -160,8 +162,8 @@ questionnairesRouter.post("/submit/:type", submitLimiter, async (req, res) => {
   // پاسخ مهمان مستقیم به پرونده وصل نمی‌شود؛ اگر شماره با مراجعی یکی باشد، کارکنان در بخش تحلیل آن را متصل می‌کنند
   const r = await prisma.questionnaireResponse.create({ data: { ...extra, type: def.type, source: "PUBLIC", status: "SUBMITTED", respondentPhone: phone, leadId, answers, scores, submittedAt: new Date() } });
   await notifySubmitted(r.id);
-  const outcome = await guestOutcome(r.id, phone, r.subjectName, result);
-  res.status(201).json({ ok: true, id: r.id, member: false, outcome });
+  const res2 = await guestOutcome(r.id, phone, r.subjectName, result);
+  res.status(201).json({ ok: true, id: r.id, member: false, ...res2 });
 });
 
 questionnairesRouter.use(requireAuth);

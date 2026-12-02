@@ -256,13 +256,14 @@ export const SENSORY_PROFILE_2_VISUAL: QuestionnaireDef = {
 export const QUESTIONNAIRES: Record<QuestionnaireType, QuestionnaireDef> = { SENSORY_PROFILE_2, SENSORY_PROFILE_2_VISUAL };
 
 /**
- * نتیجه غربالگری برای خانواده: «مانند اکثر کودکان» = در محدوده معمول؛ هر طبقه دیگر (کمتر/خیلی کمتر/بیشتر/خیلی بیشتر)
- * یعنی نیاز به بررسی دقیق‌تر. به خانواده نمره و جزئیات نشان داده نمی‌شود.
+ * نتیجه غربالگری برای خانواده (طبق نظر کلینیک): «خیلی کمتر»، «کمتر» و «مانند اکثر کودکان» = عادی؛
+ * فقط «بیشتر» و «خیلی بیشتر از دیگران» = نیاز به بررسی دقیق‌تر. به خانواده نمره و جزئیات نشان داده نمی‌شود.
+ * متن پیام‌ها از تنظیمات (screening.*) قابل تغییر است؛ SCREENING_MESSAGES پیش‌فرض آن‌هاست.
  */
 export type ScreeningOutcome = "typical" | "refer";
 export function screeningOutcome(scores: QuestionnaireScores): ScreeningOutcome {
   const rows = [...scores.sections, ...scores.quadrants].filter((r) => typeof r.band === "number");
-  return rows.some((r) => r.band !== 2) ? "refer" : "typical";
+  return rows.some((r) => (r.band as number) > 2) ? "refer" : "typical";
 }
 export const SCREENING_MESSAGES: Record<ScreeningOutcome, { title: string; text: string }> = {
   refer: {

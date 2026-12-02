@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CheckCircle2, Send, Info, LogIn, Play, Phone, SearchCheck, CalendarClock } from "lucide-react";
+import { CheckCircle2, Send, Info, LogIn, Play, Phone, SearchCheck } from "lucide-react";
 import { SCREENING_MESSAGES, toPersianDigits, type QuestionnaireDef, type ScreeningOutcome } from "@toranj/shared";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -30,6 +30,7 @@ export function QuestionnaireForm({ def, responseId, onDone, loginHref }: { def:
   const [startId, setStartId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [result, setResult] = useState<ScreeningOutcome | null>(null);
+  const [resultMsg, setResultMsg] = useState<{ title: string; text: string } | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -76,8 +77,8 @@ export function QuestionnaireForm({ def, responseId, onDone, loginHref }: { def:
     }
     setSending(true);
     try {
-      const r = await api.post<{ outcome?: ScreeningOutcome }>(`/questionnaires/submit/${def.type}`, { answers, ...info, responseId: member ? responseId : startId ?? undefined });
-      if (!member && r.outcome) setResult(r.outcome);
+      const r = await api.post<{ outcome?: ScreeningOutcome; message?: { title: string; text: string } }>(`/questionnaires/submit/${def.type}`, { answers, ...info, responseId: member ? responseId : startId ?? undefined });
+      if (!member && r.outcome) { setResult(r.outcome); setResultMsg(r.message ?? null); }
       try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
       setDone(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -86,15 +87,14 @@ export function QuestionnaireForm({ def, responseId, onDone, loginHref }: { def:
   };
 
   if (done && result && !member) {
-    const msg = SCREENING_MESSAGES[result];
+    const msg = resultMsg ?? SCREENING_MESSAGES[result];
     const refer = result === "refer";
     return (
       <div className="space-y-4">
         <div className={cn("card p-6 text-center sm:p-8", refer ? "border-amber-400/50 bg-amber-400/5" : "border-sage-300 bg-sage-100/40")}>
           {refer ? <SearchCheck className="mx-auto h-12 w-12 text-amber-600" /> : <CheckCircle2 className="mx-auto h-12 w-12 text-sage-600" />}
           <h2 className="mt-3 text-xl font-black text-brand-900">{msg.title}</h2>
-          <p className="mx-auto mt-3 max-w-xl text-base leading-8 text-slate-700">{msg.text}</p>
-          {!refer && <p className="mx-auto mt-3 flex max-w-xl items-center justify-center gap-1.5 text-xs text-slate-500"><CalendarClock className="h-4 w-4" />پیشنهاد: ۲ تا ۳ ماه دیگر دوباره همین تست را انجام دهید.</p>}
+          <p className="mx-auto mt-3 max-w-xl whitespace-pre-line text-base leading-8 text-slate-700">{msg.text}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Link href="/book" className={refer ? "btn-primary" : "btn-secondary"}>{refer ? "درخواست نوبت ارزیابی" : "نوبت مشاوره"}</Link>
             <Link href="/contact" className="btn-secondary">تماس با کلینیک</Link>
