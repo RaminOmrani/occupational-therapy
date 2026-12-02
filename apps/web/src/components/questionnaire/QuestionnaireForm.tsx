@@ -2,9 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CheckCircle2, Send, Info, LogIn, Play, Phone } from "lucide-react";
-import { toPersianDigits, type QuestionnaireDef, type QuestionnaireScores } from "@toranj/shared";
-import { ScoreBands } from "./ScoreBands";
+import { CheckCircle2, Send, Info, LogIn, Play, Phone, SearchCheck, CalendarClock } from "lucide-react";
+import { SCREENING_MESSAGES, toPersianDigits, type QuestionnaireDef, type ScreeningOutcome } from "@toranj/shared";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Field, Input } from "@/components/ui";
@@ -16,7 +15,7 @@ type Answers = Record<string, number>;
  * فرم تکمیل پرسشنامه (پروفایل حسی و ...)؛ هم در سایت عمومی و هم در پنل مراجع.
  * مراجع وارد شده: پاسخ در پرونده خودش ثبت می‌شود.
  * مهمان: اول شماره موبایل (و اختیاری نام والد، نام و سن کودک) را می‌دهد و «شروع آزمون» می‌زند؛
- * بعد از ارسال، جدول نتیجه (طبقه هر حوزه) همان لحظه نشان داده می‌شود.
+ * بعد از ارسال، فقط پیام کوتاه نتیجه (در محدوده معمول / نیاز به بررسی دقیق‌تر) نشان داده می‌شود؛ نمره و جزئیات فقط در پنل کلینیک است.
  * پاسخ‌ها تا ارسال، در همین مرورگر نگه داشته می‌شوند تا با بستن صفحه از دست نروند.
  */
 export function QuestionnaireForm({ def, responseId, onDone, loginHref }: { def: QuestionnaireDef; responseId?: string; onDone?: () => void; loginHref?: string }) {
@@ -30,7 +29,7 @@ export function QuestionnaireForm({ def, responseId, onDone, loginHref }: { def:
   const [done, setDone] = useState(false);
   const [startId, setStartId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
-  const [result, setResult] = useState<QuestionnaireScores | null>(null);
+  const [result, setResult] = useState<ScreeningOutcome | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -77,8 +76,8 @@ export function QuestionnaireForm({ def, responseId, onDone, loginHref }: { def:
     }
     setSending(true);
     try {
-      const r = await api.post<{ scores?: QuestionnaireScores }>(`/questionnaires/submit/${def.type}`, { answers, ...info, responseId: member ? responseId : startId ?? undefined });
-      if (!member && r.scores) setResult(r.scores);
+      const r = await api.post<{ outcome?: ScreeningOutcome }>(`/questionnaires/submit/${def.type}`, { answers, ...info, responseId: member ? responseId : startId ?? undefined });
+      if (!member && r.outcome) setResult(r.outcome);
       try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
       setDone(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -87,22 +86,21 @@ export function QuestionnaireForm({ def, responseId, onDone, loginHref }: { def:
   };
 
   if (done && result && !member) {
+    const msg = SCREENING_MESSAGES[result];
+    const refer = result === "refer";
     return (
-      <div className="space-y-5">
-        <div className="card p-6 text-center">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-sage-600" />
-          <h2 className="mt-3 text-xl font-black text-brand-900">نتیجه آزمون{info.subjectName ? ` ${info.subjectName}` : ""}</h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-7 text-slate-600">در جدول زیر، نمره هر بخش با کودکان هم‌سن مقایسه شده است. «مانند اکثر کودکان» یعنی رفتار در محدوده معمول است؛ «بیشتر» یا «کمتر از دیگران» یعنی این رفتارها بیشتر یا کمتر از اغلب همسالان دیده می‌شود.</p>
-        </div>
-        <div className="card p-5"><ScoreBands def={def} scores={result} /></div>
-        <div className="card p-5 text-center">
-          <p className="text-sm leading-7 text-slate-700">پاسخ‌ها برای کاردرمانگر کلینیک هم ارسال شد. همکاران ما برای توضیح نتیجه و در صورت نیاز تعیین وقت ارزیابی با شما تماس می‌گیرند.</p>
-          <p className="mx-auto mt-2 max-w-xl text-xs leading-6 text-slate-500">این نتیجه به‌تنهایی تشخیص‌دهنده اختلال نیست و باید در کنار سایر اطلاعات رشد و عملکرد کودک، توسط کاردرمانگر تفسیر شود.</p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Link href="/book" className="btn-primary">درخواست نوبت ارزیابی</Link>
-            <button type="button" onClick={() => window.print()} className="btn-secondary">چاپ / ذخیره نتیجه</button>
+      <div className="space-y-4">
+        <div className={cn("card p-6 text-center sm:p-8", refer ? "border-amber-400/50 bg-amber-400/5" : "border-sage-300 bg-sage-100/40")}>
+          {refer ? <SearchCheck className="mx-auto h-12 w-12 text-amber-600" /> : <CheckCircle2 className="mx-auto h-12 w-12 text-sage-600" />}
+          <h2 className="mt-3 text-xl font-black text-brand-900">{msg.title}</h2>
+          <p className="mx-auto mt-3 max-w-xl text-base leading-8 text-slate-700">{msg.text}</p>
+          {!refer && <p className="mx-auto mt-3 flex max-w-xl items-center justify-center gap-1.5 text-xs text-slate-500"><CalendarClock className="h-4 w-4" />پیشنهاد: ۲ تا ۳ ماه دیگر دوباره همین تست را انجام دهید.</p>}
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <Link href="/book" className={refer ? "btn-primary" : "btn-secondary"}>{refer ? "درخواست نوبت ارزیابی" : "نوبت مشاوره"}</Link>
+            <Link href="/contact" className="btn-secondary">تماس با کلینیک</Link>
           </div>
         </div>
+        <p className="mx-auto max-w-xl text-center text-xs leading-6 text-slate-500">پاسخ‌ها برای کاردرمانگر کلینیک هم ارسال شد. این غربالگری به‌تنهایی تشخیص نیست و فقط نشان می‌دهد که آیا بررسی دقیق‌تر لازم است یا نه.</p>
       </div>
     );
   }

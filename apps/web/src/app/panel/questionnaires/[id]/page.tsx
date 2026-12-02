@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ClipboardCheck, Printer, Save, CheckCircle2, Trash2, Link2 } from "lucide-react";
-import { QUESTIONNAIRES, QUESTIONNAIRE_SOURCE_LABELS, QUESTIONNAIRE_STATUS_LABELS, formatJalaliDateTime, toPersianDigits, type QuestionnaireType } from "@toranj/shared";
+import { QUESTIONNAIRES, QUESTIONNAIRE_SOURCE_LABELS, QUESTIONNAIRE_STATUS_LABELS, SCREENING_MESSAGES, formatJalaliDateTime, screeningOutcome, toPersianDigits, type QuestionnaireType } from "@toranj/shared";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, Field, PageHeader, Spinner, Textarea, Toggle, useConfirm } from "@/components/ui";
@@ -70,7 +70,14 @@ export default function QuestionnaireDetailPage() {
       </Card>
 
       {q.scores && (
+        <div className={cn("flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm", screeningOutcome(q.scores) === "refer" ? "bg-amber-400/15 text-amber-800" : "bg-sage-100 text-sage-700")}>
+          <b>نتیجه غربالگری:</b>{SCREENING_MESSAGES[screeningOutcome(q.scores)].title}
+          {q.source === "PUBLIC" && <span className="text-xs opacity-80">(همین پیام کوتاه، بدون نمره، به والد نمایش داده شد)</span>}
+        </div>
+      )}
+      {q.scores && (
         <div className="grid gap-5 lg:grid-cols-2">
+{q.scores.quadrants.length > 0 && (
           <Card title="ربع‌های حسی" subtitle="جمع نمره سؤال‌های هر ربع و طبقه آن طبق جدول نمرات (هر سؤال ۰ تا ۵)">
             <div className="space-y-4">
               {q.scores.quadrants.map((r: any) => (
@@ -83,11 +90,12 @@ export default function QuestionnaireDetailPage() {
               ))}
             </div>
           </Card>
+          )}
           <Card title="جمع نمرات حوزه‌ها" padded={false}>
             <table className="table">
               <thead><tr><th>حوزه</th><th>نمره</th><th>طبقه</th><th className="w-1/4"></th></tr></thead>
               <tbody>{q.scores.sections.map((r: any) => <tr key={r.key}><td>{r.title}</td><td className="num whitespace-nowrap font-bold">{toPersianDigits(r.score)} <span className="text-xs font-normal text-slate-400">/ {toPersianDigits(r.max)}</span></td><td className={cn("whitespace-nowrap text-xs font-bold", BAND_TEXT[r.band] ?? "text-slate-400")}>{r.bandLabel ?? "—"}</td><td><Bar score={r.score} max={r.max} /></td></tr>)}</tbody>
-              <tfoot><tr className="bg-sand-50 font-bold"><td>جمع کل</td><td className="num">{toPersianDigits(q.scores.total)} <span className="text-xs font-normal text-slate-400">/ {toPersianDigits(q.scores.max)}</span></td><td /><td /></tr></tfoot>
+              {q.scores.sections.length > 1 && <tfoot><tr className="bg-sand-50 font-bold"><td>جمع کل</td><td className="num">{toPersianDigits(q.scores.total)} <span className="text-xs font-normal text-slate-400">/ {toPersianDigits(q.scores.max)}</span></td><td /><td /></tr></tfoot>}
             </table>
           </Card>
         </div>

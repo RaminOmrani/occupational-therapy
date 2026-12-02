@@ -6,7 +6,7 @@
  * «خیلی بیشتر از دیگران» قرار می‌گیرد؛ این مقایسه با همسالان است، نه تشخیص. تفسیر نهایی با کاردرمانگر است.
  */
 
-export const QUESTIONNAIRE_TYPES = ["SENSORY_PROFILE_2"] as const;
+export const QUESTIONNAIRE_TYPES = ["SENSORY_PROFILE_2", "SENSORY_PROFILE_2_VISUAL"] as const;
 export type QuestionnaireType = (typeof QUESTIONNAIRE_TYPES)[number];
 
 export interface QuestionnaireItem {
@@ -235,7 +235,45 @@ export const SENSORY_PROFILE_2: QuestionnaireDef = {
   },
 };
 
-export const QUESTIONNAIRES: Record<QuestionnaireType, QuestionnaireDef> = { SENSORY_PROFILE_2: SENSORY_PROFILE_2 };
+/**
+ * غربالگری کوتاه برای خانواده‌ها (لینک اینستاگرام): فقط بخش «پردازش بینایی» پروفایل حسی ۲.
+ * سؤال ۱۵ پرسیده می‌شود ولی طبق فرم اصلی در جمع حوزه حساب نمی‌شود؛ جمع ۶ سؤال (حداکثر ۳۰) با جدول نمرات مقایسه می‌شود.
+ */
+export const SENSORY_PROFILE_2_VISUAL: QuestionnaireDef = {
+  type: "SENSORY_PROFILE_2_VISUAL",
+  title: "غربالگری پردازش بینایی کودک (پروفایل حسی ۲)",
+  shortTitle: "غربالگری بینایی",
+  slug: "visual-screening",
+  intro:
+    "این پرسشنامه کوتاه، بخش «پردازش بینایی» آزمون پروفایل حسی ۲ است و نحوه پاسخ کودک به نور، رنگ و محرک‌های دیداری را در زندگی روزمره بررسی می‌کند. برای هر جمله، گزینه‌ای را انتخاب کنید که بیشتر با رفتار معمول کودک مطابقت دارد. پاسخ درست یا غلط وجود ندارد.",
+  respondentHint: "این پرسشنامه توسط والد یا مراقب اصلی کودک تکمیل می‌شود.",
+  scale: SENSORY_PROFILE_2.scale,
+  sections: SENSORY_PROFILE_2.sections.filter((sec) => sec.key === "visual"),
+  quadrants: [],
+  norms: { visual: SENSORY_PROFILE_2.norms!.visual },
+};
+
+export const QUESTIONNAIRES: Record<QuestionnaireType, QuestionnaireDef> = { SENSORY_PROFILE_2, SENSORY_PROFILE_2_VISUAL };
+
+/**
+ * نتیجه غربالگری برای خانواده: «مانند اکثر کودکان» = در محدوده معمول؛ هر طبقه دیگر (کمتر/خیلی کمتر/بیشتر/خیلی بیشتر)
+ * یعنی نیاز به بررسی دقیق‌تر. به خانواده نمره و جزئیات نشان داده نمی‌شود.
+ */
+export type ScreeningOutcome = "typical" | "refer";
+export function screeningOutcome(scores: QuestionnaireScores): ScreeningOutcome {
+  const rows = [...scores.sections, ...scores.quadrants].filter((r) => typeof r.band === "number");
+  return rows.some((r) => r.band !== 2) ? "refer" : "typical";
+}
+export const SCREENING_MESSAGES: Record<ScreeningOutcome, { title: string; text: string }> = {
+  refer: {
+    title: "نیاز به بررسی دقیق‌تر",
+    text: "کودک شما بر اساس ارزیابی انجام‌شده با پروفایل حسی، نیاز به بررسی دقیق‌تر دارد. پیشنهاد می‌کنیم برای ارزیابی کامل با کاردرمانگر کلینیک هماهنگ کنید.",
+  },
+  typical: {
+    title: "مورد قابل‌توجهی دیده نشد",
+    text: "در این ارزیابی مورد قابل‌توجهی دیده نشد؛ اما اگر در ماه‌های آینده علامتی مشاهده کردید یا نگرانی شما ادامه داشت، می‌توانید ۲ تا ۳ ماه دیگر دوباره این تست را انجام دهید یا برای بررسی دقیق‌تر با کلینیک تماس بگیرید.",
+  },
+};
 
 export const QUESTIONNAIRE_STATUS_LABELS: Record<string, string> = {
   STARTED: "شروع‌شده در سایت؛ تکمیل نشده",

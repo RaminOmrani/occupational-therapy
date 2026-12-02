@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ClipboardCheck, Check, X, ExternalLink } from "lucide-react";
-import { QUESTIONNAIRE_SOURCE_LABELS, QUESTIONNAIRE_STATUS_LABELS, formatJalali, toPersianDigits } from "@toranj/shared";
+import { QUESTIONNAIRE_SOURCE_LABELS, QUESTIONNAIRE_STATUS_LABELS, formatJalali, screeningOutcome, toPersianDigits } from "@toranj/shared";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, EmptyState, PageHeader, Spinner, Tabs, useConfirm } from "@/components/ui";
@@ -45,7 +45,7 @@ function Inner() {
                 <td className="text-xs">{q.title}</td>
                 <td className="text-xs">{QUESTIONNAIRE_SOURCE_LABELS[q.source] ?? q.source}</td>
                 <td className="num text-xs">{formatJalali(q.submittedAt ?? q.approvedAt ?? q.createdAt)}</td>
-                <td><span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS_TONE[q.status])}>{QUESTIONNAIRE_STATUS_LABELS[q.status]}</span></td>
+                <td><span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS_TONE[q.status])}>{QUESTIONNAIRE_STATUS_LABELS[q.status]}</span>{q.scores && ["SUBMITTED", "ANALYZED"].includes(q.status) && screeningOutcome(q.scores) === "refer" && <span className="mr-1 whitespace-nowrap rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-medium text-amber-700">نیاز به بررسی</span>}</td>
                 <td className="whitespace-nowrap">
                   {q.status === "PENDING_APPROVAL" && canApprove ? (
                     <span className="flex gap-1"><Button size="sm" onClick={() => approve(q)} icon={<Check className="h-4 w-4" />}>تأیید و ارسال</Button><Button size="sm" variant="secondary" onClick={() => decline(q)} icon={<X className="h-4 w-4" />}>نه</Button></span>

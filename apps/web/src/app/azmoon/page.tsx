@@ -1,6 +1,6 @@
-import { permanentRedirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
-/** لینک کوتاه اینستاگرام (zehnesabz.com/azmoon) → آزمون آنلاین پروفایل حسی */
+/** لینک کوتاه اینستاگرام (zehnesabz.com/azmoon) → غربالگری پردازش بینایی (پروفایل حسی) */
 export default function AzmoonRedirect() {
-  permanentRedirect("/tests/sensory-profile");
+  redirect("/tests/visual-screening");
 }

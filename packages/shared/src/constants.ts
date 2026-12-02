@@ -152,6 +152,7 @@ export const DEFAULT_SETTINGS: Record<string, { value: string; group: string; la
   "questionnaire.askOnNewPatient": { value: "true", group: "questionnaire", label: "برای هر مراجع جدید از منشی بپرسد «پرسشنامه پروفایل حسی ارسال شود؟»", type: "boolean" },
   "questionnaire.askOnAssessment": { value: "true", group: "questionnaire", label: "برای هر جلسه ارزیابی (اگر مراجع هنوز پرسشنامه ندارد) از منشی بپرسد", type: "boolean" },
   "sms.autoQuestionnaire": { value: "true", group: "sms", label: "پیامک «پرسشنامه برای شما فعال شد» هنگام ارسال پرسشنامه به مراجع", type: "boolean" },
+  "sms.autoScreening": { value: "true", group: "sms", label: "پیامک نتیجه غربالگری سایت (پروفایل حسی) به والد", type: "boolean", description: "دو الگو: «نیاز به بررسی دقیق‌تر» و «مورد قابل‌توجهی دیده نشد»؛ تا کد الگوی ملی‌پیامک ثبت نشود ارسال نمی‌شود" },
   "sms.autoNoShow": { value: "false", group: "sms", label: "پیامک پیگیری غیبت (وقتی نوبتی «غیبت» ثبت شود)", type: "boolean" },
   "sms.autoBookingReceived": { value: "true", group: "sms", label: "پیامک «درخواست شما ثبت شد» برای رزرو آنلاین", type: "boolean" },
   "sms.usePatterns": { value: "true", group: "sms", label: "ارسال با الگوهای تأییدشده (خدماتی)", type: "boolean", description: "الگوهایی که «کد الگو» دارند از طریق سرویس الگوی ملی‌پیامک ارسال می‌شوند." },

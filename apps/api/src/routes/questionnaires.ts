@@ -1,12 +1,14 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
-import { QUESTIONNAIRES, QUESTIONNAIRE_TYPES, isValidMobile, normalizePhone, scoreQuestionnaire, validateAnswers, type QuestionnaireType } from "@toranj/shared";
+import { QUESTIONNAIRES, QUESTIONNAIRE_TYPES, isValidMobile, normalizePhone, scoreQuestionnaire, screeningOutcome, validateAnswers, type QuestionnaireType } from "@toranj/shared";
 import { prisma, parseJson } from "../lib/prisma.js";
 import { validate, zOptionalString } from "../lib/validate.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import { requireAuth, requireStaff, requireAdminOrSecretary, requireRole } from "../middleware/auth.js";
 import { nextNumber } from "../lib/numbering.js";
+import { getSettingBool } from "../lib/settings.js";
+import { sendTemplateSms } from "../lib/sms/service.js";
 import { audit } from "../lib/audit.js";
 import { assignQuestionnaire, notifyAnalysisShared, notifySubmitted, DEFAULT_QUESTIONNAIRE } from "../lib/questionnaires.js";
 
@@ -77,6 +79,15 @@ async function guestLead(phone: string, def: { title: string }, respondentName: 
   return lead.id;
 }
 
+/** نتیجه غربالگری برای مهمان: فقط «در محدوده معمول» یا «نیاز به بررسی دقیق‌تر» (بدون نمره) + پیامک اختیاری */
+async function guestOutcome(responseId: string, phone: string, subjectName: string | null, scores: ReturnType<typeof scoreQuestionnaire>) {
+  const outcome = screeningOutcome(scores);
+  if (await getSettingBool("sms.autoScreening", true)) {
+    await sendTemplateSms(outcome === "refer" ? "screening_refer" : "screening_typical", phone, { child: subjectName || "کودک شما" }, { related: { type: "questionnaire", id: responseId } }).catch((e) => console.error("screening sms", e));
+  }
+  return outcome;
+}
+
 const startLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { message: "درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید" } });
 
 /**
@@ -102,7 +113,7 @@ questionnairesRouter.post("/start/:type", startLimiter, async (req, res) => {
 
 /**
  * مراجع عضو (وارد شده): پاسخ در پرونده خودش ثبت می‌شود (اگر پرسشنامه ارسال‌شده‌ای داشته باشد همان تکمیل می‌شود).
- * مهمان سایت: شماره لازم است (معمولاً قبل از شروع با /start ثبت شده)؛ به‌عنوان لید در CRM ثبت می‌شود و نتیجه (جدول طبقه‌ها) همان لحظه برمی‌گردد.
+ * مهمان سایت: شماره لازم است (معمولاً قبل از شروع با /start ثبت شده)؛ به‌عنوان لید در CRM ثبت می‌شود و نتیجه غربالگری (معمول / نیاز به بررسی، بدون نمره) همان لحظه برمی‌گردد.
  */
 questionnairesRouter.post("/submit/:type", submitLimiter, async (req, res) => {
   const def = defOf(String(req.params.type));
@@ -139,7 +150,8 @@ questionnairesRouter.post("/submit/:type", submitLimiter, async (req, res) => {
       });
       if (r.leadId) await prisma.leadActivity.create({ data: { leadId: r.leadId, type: "NOTE", content: `${def.title} را در سایت کامل کرد`, byName: "سایت" } });
       await notifySubmitted(r.id);
-      return res.status(201).json({ ok: true, id: r.id, member: false, scores: result });
+      const outcome = await guestOutcome(r.id, r.respondentPhone ?? "", r.subjectName, result);
+      return res.status(201).json({ ok: true, id: r.id, member: false, outcome });
     }
   }
   const phone = normalizePhone(body.respondentPhone ?? "");
@@ -148,7 +160,8 @@ questionnairesRouter.post("/submit/:type", submitLimiter, async (req, res) => {
   // پاسخ مهمان مستقیم به پرونده وصل نمی‌شود؛ اگر شماره با مراجعی یکی باشد، کارکنان در بخش تحلیل آن را متصل می‌کنند
   const r = await prisma.questionnaireResponse.create({ data: { ...extra, type: def.type, source: "PUBLIC", status: "SUBMITTED", respondentPhone: phone, leadId, answers, scores, submittedAt: new Date() } });
   await notifySubmitted(r.id);
-  res.status(201).json({ ok: true, id: r.id, member: false, scores: result });
+  const outcome = await guestOutcome(r.id, phone, r.subjectName, result);
+  res.status(201).json({ ok: true, id: r.id, member: false, outcome });
 });
 
 questionnairesRouter.use(requireAuth);

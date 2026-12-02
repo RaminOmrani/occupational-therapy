@@ -29,7 +29,7 @@ Timeline (by commit date):
 | 10-24/25 | Zibal gateway; one-receipt payments + rebalancing; actual session amount = karkard; credit (prepayment); panel help page; staff redirect after online payment |
 | 11-08 | Handover docs (AGENTS.md, docs/*) |
 | 11-30 | Free PDF «ادراک دیداری — بخش تشخیص تفاوت‌ها» (cover + 32 worksheets: 8 for 2–3, 6 for 3–4, 18 for 4+) at `/downloads/zehnesabz-tafavot.pdf`, site section «ادراک دیداری» `/visual-perception` with sub-page «تشخیص تفاوت‌ها» `/visual-perception/differences`; `/tamrin` is a permanent short-link redirect for the Instagram smart-DM; phone number required before download (panel «دانلودکنندگان فایل‌ها») |
-| 12-02 | Online Sensory Profile 2 for followers: `/azmoon` → `/tests/sensory-profile`; phone first (`POST /questionnaires/start/:type`, status `STARTED`), instant result with 5 score bands from the clinic's cut-off table (`norms` in `packages/shared/src/questionnaires.ts`); items 15 and 86 excluded from their section raw scores (`notInSection`); panel tab «نیمه‌کاره در سایت» |
+| 12-02 | Family screening (per the clinic's voice notes): `SENSORY_PROFILE_2_VISUAL` = visual section only (items 9–15, 15 not in raw score), page `/tests/visual-screening`, `/azmoon` (temporary redirect) points there. Phone first (`POST /questionnaires/start/:type`, status `STARTED`, panel tab «نیمه‌کاره در سایت»). Guests see NO scores: only «مورد قابل‌توجهی دیده نشد» (band = typical) or «نیاز به بررسی دقیق‌تر» (any other band) — `screeningOutcome` / `SCREENING_MESSAGES` in shared; same text by SMS templates `screening_typical` / `screening_refer` (toggle `sms.autoScreening`, needs Melipayamak pattern codes). Bands from the clinic cut-off table (`norms`); items 15 and 86 excluded from section raw scores. The full 86-item test works the same way |
 
 ## Status (what exists and works)
 
@@ -43,7 +43,7 @@ Timeline (by commit date):
 - **Questionnaire (Sensory Profile 2):** new patient or assessment session → secretary approves in
   «پرسشنامه‌ها و تحلیل آزمون» → patient gets SMS (no link; says where to fill) + in-app notice → fills in panel
   or at `/tests/sensory-profile` (guests become CRM leads) → analysts (admin or `testAnalyst`) write analysis and
-  can share it with the patient. Guests on the site give a phone number before starting and see an instant result table (5 bands per quadrant/section from the clinic's cut-off table; bands are a comparison with peers, not a diagnosis). Item 48 was missing from the clinic's PDF; its text was taken from the standard
+  can share it with the patient. Guests on the site give a phone number before starting and see only a calm outcome message (typical / needs closer review); scores and the 5 bands (clinic cut-off table) are visible to staff only. A 7-item visual-only screening exists for Instagram (`/azmoon`). Item 48 was missing from the clinic's PDF; its text was taken from the standard
   SP2 form — owner was asked to confirm.
 - **Finance:** see [finance.md](finance.md). Settlement with actual amount, debts, credit, receipts, daily close
   (edit/delete receipts, misc cash entries), therapist earnings, high-debt alert (6,000,000 Toman default),
@@ -69,9 +69,10 @@ Timeline (by commit date):
    version code 1 as duplicate, so it must be ≥ 2. Status unknown.
 4. **Owner-side SEO tasks** — therapist slugs/credentials in panel, geo coordinates, Google Search Console and
    Bing verification + sitemap submission, Google Business Profile. Status unknown.
-5. **Questionnaire** — owner to confirm item 48 wording; give Maryam Hosseini `testAnalyst` and re-activate
+5. **Screening SMS** — two new templates «غربالگری سایت: …» need Melipayamak pattern approval + codes in panel → پیامک ← الگوها (variable {0} = child name).
+6. **Questionnaire** — owner to confirm item 48 wording; give Maryam Hosseini `testAnalyst` and re-activate
    her account if needed.
-6. Optional: raise nginx upload size on the server if large media uploads fail (template already has 120m).
+7. Optional: raise nginx upload size on the server if large media uploads fail (template already has 120m).
 
 ## Known limitations / tech debt
 
