@@ -15,6 +15,7 @@ payment credentials, and the Android signing key.
 | Database | SQLite `apps/api/data/clinic.db` |
 | Uploads | `apps/api/uploads` (served at `/uploads`) |
 | Backups | `apps/api/backups` — nightly 03:00 job + «بکاپ الان» in settings |
+| ffmpeg | Converts phone videos (HEVC) to H.264 after upload (`apps/api/src/lib/video.ts`); installed by `update.sh` if missing |
 | Timezone | `TZ=Asia/Tehran` (set in pm2 env and `apps/api/src/index.ts`) |
 | Logs | `/root/.pm2/logs/clinic-api-*.log`, `clinic-web-*.log` |
 

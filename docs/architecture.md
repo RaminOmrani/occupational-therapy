@@ -103,7 +103,7 @@ Mounted in `apps/api/src/app.ts`. `GET /api/health` for liveness.
 /api/reports         GET /management
 /api/notifications   GET / · POST /read-all · POST /:id/read
 /api/backups         GET / · POST / · GET /:file · DELETE /:file
-/api/uploads         POST / · POST /avatar · POST /apk · POST /media · POST /patients/:id/documents
+/api/uploads         POST / · POST /avatar · POST /apk · POST /media (videos auto-converted to H.264) · GET /media/status · POST /patients/:id/documents
 /api                 GET /patients/:id/documents · DELETE /documents/:id
 ```
 

@@ -14,7 +14,7 @@ log() { echo -e "\n\033[1;32m▶ $*\033[0m"; }
 log "پیش‌نیازها"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y curl git nginx ufw ca-certificates sqlite3
+apt-get install -y curl git nginx ufw ca-certificates sqlite3 ffmpeg
 
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 20 ]; then
   log "نصب Node.js 20"

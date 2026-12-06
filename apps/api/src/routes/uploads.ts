@@ -9,6 +9,7 @@ import { requireAuth, requireStaff, requireAdmin, canAccessPatient } from "../mi
 import { setSetting } from "../lib/settings.js";
 import { badRequest, forbidden } from "../lib/errors.js";
 import { validate } from "../lib/validate.js";
+import { hasFfmpeg, prepareUploadedVideo, videoJobStatus } from "../lib/video.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const UPLOAD_DIR = path.resolve(__dirname, "../../uploads");
@@ -103,7 +104,7 @@ apkRouter.post("/apk", apkUpload.single("file"), async (req, res) => {
 });
 
 /** آپلود رسانه (صوت، ویدیو، PDF) برای بخش محتوا؛ کارکنان؛ تا ۳۰۰ مگابایت */
-const MEDIA_EXT = [".mp3", ".m4a", ".aac", ".ogg", ".wav", ".mp4", ".webm", ".mov", ".pdf", ".epub"];
+const MEDIA_EXT = [".mp3", ".m4a", ".aac", ".ogg", ".wav", ".mp4", ".webm", ".mov", ".m4v", ".3gp", ".mkv", ".pdf", ".epub"];
 const mediaUpload = multer({
   storage: multer.diskStorage({ destination: UPLOAD_DIR, filename: (_req, file, cb) => cb(null, `media-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${path.extname(file.originalname).toLowerCase().slice(0, 8)}`) }),
   limits: { fileSize: 300 * 1024 * 1024 },
@@ -113,5 +114,15 @@ export const mediaRouter = Router();
 mediaRouter.use(requireAuth, requireStaff);
 mediaRouter.post("/media", mediaUpload.single("file"), (req, res) => {
   if (!req.file) throw badRequest("فایلی ارسال نشد");
-  res.status(201).json({ url: `/uploads/${req.file.filename}`, name: req.file.originalname, size: req.file.size, mimeType: req.file.mimetype });
+  const url = `/uploads/${req.file.filename}`;
+  // ویدیوی ناسازگار (HEVC و ...) در پس‌زمینه به H.264 تبدیل می‌شود؛ پنل وضعیت را از /media/status می‌پرسد
+  const video = prepareUploadedVideo(req.file.path, url);
+  res.status(201).json({ url, name: req.file.originalname, size: req.file.size, mimeType: req.file.mimetype, processing: video.processing, ...(video.reason ? { warning: video.reason } : {}) });
+});
+
+/** وضعیت تبدیل ویدیو: processing | done (با آدرس نهایی) | failed */
+mediaRouter.get("/media/status", (req, res) => {
+  const url = String(req.query.url ?? "");
+  const s = videoJobStatus(url);
+  res.json(s ?? { state: "none", url, ffmpeg: hasFfmpeg() });
 });

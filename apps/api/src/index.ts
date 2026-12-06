@@ -7,6 +7,8 @@ import { ensureDefaultTemplates } from "./lib/sms/service.js";
 import { ensureServices } from "./routes/services.js";
 import { ensureSensoryArticle } from "./lib/sensoryArticle.js";
 import { migratePaymentGroups } from "./lib/finance.js";
+import { convertExistingVideos } from "./lib/video.js";
+import { UPLOAD_DIR } from "./routes/uploads.js";
 import { getJwtSecret } from "./lib/auth.js";
 import { startScheduler } from "./jobs/scheduler.js";
 import { prisma } from "./lib/prisma.js";
@@ -17,6 +19,8 @@ async function main() {
   await ensureServices();
   await ensureSensoryArticle().catch((e) => console.error("sensory article seed failed", e));
   await migratePaymentGroups().catch((e) => console.error("payment group migration failed", e));
+  // ویدیوهای قبلی ناسازگار با مرورگرها (HEVC گوشی) در پس‌زمینه تبدیل می‌شوند
+  try { convertExistingVideos(UPLOAD_DIR); } catch (e) { console.error("video scan failed", e); }
   await getJwtSecret();
   const admins = await prisma.user.count({ where: { role: "ADMIN" } });
   if (admins === 0) console.warn("⚠️  هیچ مدیری تعریف نشده است. دستور `pnpm db:seed` را اجرا کنید.");

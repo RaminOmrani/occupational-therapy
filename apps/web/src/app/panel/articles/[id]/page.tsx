@@ -32,6 +32,19 @@ export default function ContentEditorPage() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  // ویدیوی گوشی (HEVC و ...) روی سرور به H.264 تبدیل می‌شود؛ تا تمام شود وضعیت را می‌پرسیم و آدرس نهایی را جایگزین می‌کنیم
+  const [converting, setConverting] = useState<string | null>(null);
+  useEffect(() => {
+    if (!converting) return;
+    const t = setInterval(async () => {
+      try {
+        const s = await api.get<{ state: string; url: string; error?: string }>("/uploads/media/status", { url: converting });
+        if (s.state === "done") { setV((x) => ({ ...x, mediaUrl: x.mediaUrl === converting ? s.url : x.mediaUrl })); setConverting(null); toast.success("ویدیو برای پخش در همه مرورگرها آماده شد"); }
+        else if (s.state === "failed" || s.state === "none") { setConverting(null); if (s.state === "failed") toast.error("تبدیل ویدیو ناموفق بود؛ فایل اصلی استفاده می‌شود"); }
+      } catch { /* تلاش بعدی */ }
+    }, 5000);
+    return () => clearInterval(t);
+  }, [converting]);
   const [ready, setReady] = useState(isNew);
   useEffect(() => {
     if (isNew) return;
@@ -50,7 +63,7 @@ export default function ContentEditorPage() {
     setBusy(key); setProgress(0);
     try {
       // XHR به‌جای fetch تا درصد آپلود فایل‌های بزرگ (ویدیو) نمایش داده شود
-      const r = await new Promise<{ url: string }>((resolve, reject) => {
+      const r = await new Promise<{ url: string; processing?: boolean; warning?: string }>((resolve, reject) => {
         const x = new XMLHttpRequest();
         x.open("POST", `/api${key === "coverImage" ? "/uploads" : "/uploads/media"}`);
         x.withCredentials = true;
@@ -60,6 +73,8 @@ export default function ContentEditorPage() {
         x.send(fd);
       });
       setV((s) => ({ ...s, [key]: r.url })); toast.success("فایل بارگذاری شد");
+      if (r.processing) setConverting(r.url);
+      else if (r.warning === "no-ffmpeg" && key === "mediaUrl") toast.warning("برنامه تبدیل ویدیو (ffmpeg) روی سرور نصب نیست؛ اگر ویدیو در مرورگری فقط صدا داشت، آن را نصب کنید.");
     } catch (err: any) { toast.error(err.message); } finally { setBusy(null); setProgress(null); }
   };
   const save = async (publish?: boolean) => {
@@ -106,8 +121,9 @@ export default function ContentEditorPage() {
               {v.embedUrl && !embed && <p className="mt-1 text-xs text-coral-600">لینک شناخته نشد؛ لینک صفحه ویدیو در آپارات یا یوتیوب را بگذارید.</p>}
               {embed && <div className="media-embed mt-3"><iframe src={embed} allowFullScreen /></div>}
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <label className="btn-secondary cursor-pointer">{busy === "mediaUrl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}آپلود فایل ویدیو (MP4)<input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => upload(e, "mediaUrl")} /></label>
+                <label className="btn-secondary cursor-pointer">{busy === "mediaUrl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}آپلود فایل ویدیو (MP4)<input type="file" accept="video/*" className="hidden" onChange={(e) => upload(e, "mediaUrl")} /></label>
                 {busy === "mediaUrl" && progress !== null && <span className="num text-xs font-bold text-brand-700">در حال آپلود… {progress}٪ (صفحه را نبندید)</span>}
+                {converting && <span className="flex items-center gap-1 text-xs font-bold text-amber-700"><Loader2 className="h-3.5 w-3.5 animate-spin" />در حال آماده‌سازی ویدیو برای پخش در همه مرورگرها (چند دقیقه)… می‌توانید ذخیره کنید؛ لینک خودکار درست می‌شود.</span>}
                 {v.mediaUrl && <a href={v.mediaUrl} target="_blank" className="text-xs text-brand-600 underline" dir="ltr">{v.mediaUrl}</a>}
                 {v.mediaUrl && <button onClick={() => setV({ ...v, mediaUrl: "" })} className="text-xs text-coral-600">حذف فایل</button>}
               </div>
