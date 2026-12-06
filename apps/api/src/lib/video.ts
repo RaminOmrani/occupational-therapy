@@ -12,7 +12,6 @@ import { prisma } from "./prisma.js";
  */
 
 export const VIDEO_EXT = [".mp4", ".mov", ".webm", ".m4v", ".3gp", ".mkv"];
-const WEB_SUFFIX = "-web.mp4";
 
 let ffmpegOk: boolean | null = null;
 export function hasFfmpeg(): boolean {
@@ -25,20 +24,31 @@ export function hasFfmpeg(): boolean {
 }
 const hasNice = () => spawnSync("nice", ["--version"], { stdio: "ignore" }).status === 0;
 
-interface ProbeInfo { codec?: string; pixFmt?: string; profile?: string; format?: string }
+interface ProbeInfo { codec?: string; pixFmt?: string; profile?: string; format?: string; index?: number; videoStreams: number; audioIndex?: number }
+/**
+ * ترک‌های فایل را می‌خواند و «ترک اصلی تصویر» را پیدا می‌کند: ترک تصویری که عکس کاور نیست و بیشترین فریم را دارد.
+ * بعضی برنامه‌های ادیت، کاور یا یک تصویر ثابت را به‌عنوان اولین ترک تصویر داخل فایل می‌گذارند؛ مرورگر همان را نشان می‌دهد و فقط صدا پخش می‌شود.
+ */
 export function probeVideo(file: string): ProbeInfo | null {
-  const r = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,pix_fmt,profile:format=format_name", "-of", "json", file], { encoding: "utf8", timeout: 30_000 });
+  const r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=index,codec_type,codec_name,pix_fmt,profile,nb_frames,duration:stream_disposition=attached_pic:format=format_name", "-of", "json", file], { encoding: "utf8", timeout: 30_000 });
   if (r.status !== 0) return null;
   try {
     const j = JSON.parse(r.stdout);
-    const s = j.streams?.[0] ?? {};
-    return { codec: s.codec_name, pixFmt: s.pix_fmt, profile: s.profile, format: j.format?.format_name };
+    const streams: any[] = j.streams ?? [];
+    const videos = streams.filter((s) => s.codec_type === "video");
+    const real = videos.filter((s) => !s.disposition?.attached_pic && !["mjpeg", "png", "bmp", "gif"].includes(s.codec_name));
+    const pool = real.length ? real : videos;
+    const score = (s: any) => Number(s.nb_frames) || Number(s.duration) || 0;
+    const main = pool.sort((a, b) => score(b) - score(a))[0];
+    const audio = streams.find((s) => s.codec_type === "audio");
+    return { codec: main?.codec_name, pixFmt: main?.pix_fmt, profile: main?.profile, format: j.format?.format_name, index: main?.index, videoStreams: videos.length, audioIndex: audio?.index };
   } catch { return null; }
 }
 
-/** آیا ویدیو در همه مرورگرها پخش می‌شود؟ (H.264 هشت‌بیتی 4:2:0 یا VP8/VP9 در WebM) */
+/** آیا ویدیو در همه مرورگرها پخش می‌شود؟ (فقط یک ترک تصویر، H.264 هشت‌بیتی 4:2:0 یا VP8/VP9 در WebM) */
 export function isWebSafe(info: ProbeInfo, ext: string): boolean {
   if (!info.codec) return true; // فقط صدا
+  if (info.videoStreams > 1) return false; // کاور/تصویر ثابت داخل فایل
   const pix8 = !info.pixFmt || ["yuv420p", "yuvj420p"].includes(info.pixFmt);
   if (info.codec === "h264") return pix8 && !/10|4:2:2|4:4:4/.test(info.profile ?? "") && [".mp4", ".m4v"].includes(ext);
   if (["vp8", "vp9", "av1"].includes(info.codec)) return ext === ".webm" && pix8;
@@ -47,7 +57,7 @@ export function isWebSafe(info: ProbeInfo, ext: string): boolean {
 
 type JobState = { state: "processing" | "done" | "failed"; url: string; error?: string };
 const jobs = new Map<string, JobState>(); // کلید: آدرس اصلی آپلود
-const queue: { src: string; srcUrl: string }[] = [];
+const queue: { src: string; srcUrl: string; info: ProbeInfo }[] = [];
 let running = false;
 
 export function videoJobStatus(srcUrl: string): JobState | null {
@@ -57,18 +67,18 @@ export function videoJobStatus(srcUrl: string): JobState | null {
 /** بررسی فایل آپلودشده؛ اگر سازگار نیست در صف تبدیل می‌گذارد. خروجی: آیا در حال تبدیل است */
 export function prepareUploadedVideo(file: string, url: string): { processing: boolean; reason?: string } {
   const ext = path.extname(file).toLowerCase();
-  if (!VIDEO_EXT.includes(ext) || file.endsWith(WEB_SUFFIX)) return { processing: false };
+  if (!VIDEO_EXT.includes(ext)) return { processing: false };
   if (!hasFfmpeg()) return { processing: false, reason: "no-ffmpeg" };
   const info = probeVideo(file);
   if (!info || isWebSafe(info, ext)) return { processing: false };
-  enqueue(file, url);
+  enqueue(file, url, info);
   return { processing: true };
 }
 
-function enqueue(src: string, srcUrl: string) {
+function enqueue(src: string, srcUrl: string, info: ProbeInfo) {
   if (jobs.get(srcUrl)?.state === "processing") return;
   jobs.set(srcUrl, { state: "processing", url: srcUrl });
-  queue.push({ src, srcUrl });
+  queue.push({ src, srcUrl, info });
   void runNext();
 }
 
@@ -79,13 +89,16 @@ async function runNext() {
   running = true;
   const dir = path.dirname(job.src);
   const base = path.basename(job.src, path.extname(job.src));
-  const outName = `${base}${WEB_SUFFIX}`;
+  // نام تازه تا نسخه قبلی در کش مرورگرها نماند: x.mp4 → x-web.mp4 → (اگر دوباره لازم شد) x-web2.mp4
+  const m = base.match(/^(.*?)-web(\d*)$/);
+  const outName = m ? `${m[1]}-web${Number(m[2] || 1) + 1}.mp4` : `${base}-web.mp4`;
   const tmp = path.join(dir, `${base}.converting.mp4`);
   const out = path.join(dir, outName);
   const outUrl = job.srcUrl.replace(/[^/]+$/, outName);
   const args = [
     "-hide_banner", "-loglevel", "error", "-y", "-i", job.src,
-    "-map", "0:v:0", "-map", "0:a:0?",
+    // فقط ترک اصلی تصویر (نه کاور) و اولین ترک صدا
+    "-map", `0:${job.info.index ?? "v:0"}`, ...(job.info.audioIndex !== undefined ? ["-map", `0:${job.info.audioIndex}`] : []), "-dn", "-sn",
     // ضلع کوچک‌تر حداکثر ۱۰۸۰ پیکسل (ویدیوی ۴K گوشی سنگین است)
     "-vf", "scale='if(lt(iw,ih),min(1080,iw),-2)':'if(lt(iw,ih),-2,min(1080,ih))'",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-profile:v", "high", "-pix_fmt", "yuv420p",
