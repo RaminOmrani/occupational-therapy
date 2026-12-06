@@ -112,7 +112,7 @@ List filters use query strings such as `q`, `status`, `therapistId`, `patientId`
 ## Web app highlights (`apps/web/src`)
 
 - Public: `/`, `/services`, `/services/[slug]`, `/team`, `/team/[slug]`, `/media`, `/media/[slug]`, `/book`,
-  `/visual-perception`, `/visual-perception/differences` (+ `/tamrin` redirect), `/contact`, `/about`, `/app`, `/privacy`, `/tests/sensory-profile`, `/survey/[token]`, `/offline`.
+  `/visual-perception`, `/visual-perception/differences` (+ `/tamrin` redirect), `/sensory-integration`, `/sensory-integration/[topic]` (+ `/amighi` redirect), `/tests/visual-screening` (+ `/azmoon` redirect), `/contact`, `/about`, `/app`, `/privacy`, `/tests/sensory-profile`, `/survey/[token]`, `/offline`.
 - SEO: `lib/seo.tsx` (metadata, canonical, JSON-LD: MedicalClinic, WebSite, Breadcrumb, MedicalTherapy, FAQ,
   Person, Article), `sitemap.ts`, `robots.ts`; verification meta tags and files from SEO settings
   (`seo.verificationMeta`, `seo.verificationFiles`, served by middleware → `app/verify-file/[name]`).

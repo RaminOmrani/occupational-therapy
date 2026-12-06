@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Newspaper, Save, Upload, Eye, Video, Mic, BookOpen, FileText, Loader2, ExternalLink } from "lucide-react";
 import { api } from "@/lib/api";
+import { SENSORY_TOPICS } from "@/lib/sensoryTopics";
 import { Button, Card, Field, Input, PageHeader, Select, Textarea, Toggle } from "@/components/ui";
 import { RichEditor, toEmbed } from "@/components/editor/RichEditor";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ export default function ContentEditorPage() {
   const [v, setV] = useState({ ...EMPTY });
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const [ready, setReady] = useState(isNew);
   useEffect(() => {
     if (isNew) return;
@@ -43,9 +45,22 @@ export default function ContentEditorPage() {
   const upload = async (e: React.ChangeEvent<HTMLInputElement>, key: "coverImage" | "mediaUrl" | "fileUrl") => {
     const f = e.target.files?.[0]; e.target.value = "";
     if (!f) return;
+    if (key !== "coverImage" && f.size > 300 * 1024 * 1024) return toast.error("حجم فایل بیش از ۳۰۰ مگابایت است");
     const fd = new FormData(); fd.append("file", f);
-    setBusy(key);
-    try { const r = await api.post<{ url: string }>(key === "coverImage" ? "/uploads" : "/uploads/media", fd); setV((s) => ({ ...s, [key]: r.url })); toast.success("فایل بارگذاری شد"); } catch (err: any) { toast.error(err.message); } finally { setBusy(null); }
+    setBusy(key); setProgress(0);
+    try {
+      // XHR به‌جای fetch تا درصد آپلود فایل‌های بزرگ (ویدیو) نمایش داده شود
+      const r = await new Promise<{ url: string }>((resolve, reject) => {
+        const x = new XMLHttpRequest();
+        x.open("POST", `/api${key === "coverImage" ? "/uploads" : "/uploads/media"}`);
+        x.withCredentials = true;
+        x.upload.onprogress = (ev) => { if (ev.lengthComputable) setProgress(Math.round((ev.loaded / ev.total) * 100)); };
+        x.onload = () => { let d: any = null; try { d = JSON.parse(x.responseText); } catch { /* */ } x.status >= 200 && x.status < 300 && d?.url ? resolve(d) : reject(new Error(d?.message ?? (x.status === 413 ? "حجم فایل برای سرور زیاد است" : `خطا در آپلود (${x.status})`))); };
+        x.onerror = () => reject(new Error("ارتباط قطع شد؛ دوباره تلاش کنید"));
+        x.send(fd);
+      });
+      setV((s) => ({ ...s, [key]: r.url })); toast.success("فایل بارگذاری شد");
+    } catch (err: any) { toast.error(err.message); } finally { setBusy(null); setProgress(null); }
   };
   const save = async (publish?: boolean) => {
     if (!v.title.trim()) return toast.error("عنوان را وارد کنید");
@@ -92,6 +107,7 @@ export default function ContentEditorPage() {
               {embed && <div className="media-embed mt-3"><iframe src={embed} allowFullScreen /></div>}
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <label className="btn-secondary cursor-pointer">{busy === "mediaUrl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}آپلود فایل ویدیو (MP4)<input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => upload(e, "mediaUrl")} /></label>
+                {busy === "mediaUrl" && progress !== null && <span className="num text-xs font-bold text-brand-700">در حال آپلود… {progress}٪ (صفحه را نبندید)</span>}
                 {v.mediaUrl && <a href={v.mediaUrl} target="_blank" className="text-xs text-brand-600 underline" dir="ltr">{v.mediaUrl}</a>}
                 {v.mediaUrl && <button onClick={() => setV({ ...v, mediaUrl: "" })} className="text-xs text-coral-600">حذف فایل</button>}
               </div>
@@ -145,7 +161,7 @@ export default function ContentEditorPage() {
           </Card>
           <Card title="دسته‌بندی">
             <Field label="خدمت مرتبط" hint="لینک داخلی به صفحه خدمت (برای سئو)"><ServiceSelect value={v.serviceId} onChange={(id) => setV({ ...v, serviceId: id })} /></Field>
-            <Field label="دسته" className="mt-3"><Input value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} placeholder="کودکان، بزرگسالان، اوتیسم، سکته مغزی..." /></Field>
+            <Field label="دسته" className="mt-3" hint="برای نمایش در بخش «یکپارچگی حسی» سایت، یکی از موضوع‌های آن (مثل «حس عمقی») را انتخاب کنید"><Input value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} list="article-categories" placeholder="کودکان، بزرگسالان، اوتیسم، حس عمقی..." /><datalist id="article-categories">{SENSORY_TOPICS.map((tp) => <option key={tp.slug} value={tp.category} />)}</datalist></Field>
             <Field label="برچسب‌ها" hint="با ویرگول جدا کنید" className="mt-3"><Input value={v.tags} onChange={(e) => setV({ ...v, tags: e.target.value })} /></Field>
           </Card>
         </div>

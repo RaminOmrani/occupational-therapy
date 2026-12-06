@@ -1,6 +1,6 @@
 # Handover: history, status and open work
 
-Last updated: 2026-12-02. Keep this file current when you finish a piece of work (add to "Status" and
+Last updated: 2026-12-06. Keep this file current when you finish a piece of work (add to "Status" and
 "Open items"). Read [AGENTS.md](../AGENTS.md) first for rules and conventions.
 
 ## The clinic (facts used on the site — keep them in sync with settings)
@@ -30,6 +30,7 @@ Timeline (by commit date):
 | 11-08 | Handover docs (AGENTS.md, docs/*) |
 | 11-30 | Free PDF «ادراک دیداری — بخش تشخیص تفاوت‌ها» (cover + 32 worksheets: 8 for 2–3, 6 for 3–4, 18 for 4+) at `/downloads/zehnesabz-tafavot.pdf`, site section «ادراک دیداری» `/visual-perception` with sub-page «تشخیص تفاوت‌ها» `/visual-perception/differences`; `/tamrin` is a permanent short-link redirect for the Instagram smart-DM; phone number required before download (panel «دانلودکنندگان فایل‌ها») |
 | 12-02 | Family screening (per the clinic's voice notes): `SENSORY_PROFILE_2_VISUAL` = visual section only (items 9–15, 15 not in raw score), page `/tests/visual-screening`, `/azmoon` (temporary redirect) points there. Phone first (`POST /questionnaires/start/:type`, status `STARTED`, panel tab «نیمه‌کاره در سایت»). Guests see NO scores: only a normal message (bands much less / less / typical — clinic decision: "a typical child is like this") or «نیاز به بررسی دقیق‌تر» (bands more / much more; visual ≥ 18); message texts editable in settings `screening.*` (group «پرسشنامه و آزمون») — `screeningOutcome` / `SCREENING_MESSAGES` in shared; same text by SMS templates `screening_typical` / `screening_refer` (toggle `sms.autoScreening`, needs Melipayamak pattern codes). Bands from the clinic cut-off table (`norms`); items 15 and 86 excluded from section raw scores. The full 86-item test works the same way |
+| 12-06 | Section «یکپارچگی حسی» `/sensory-integration` with topic pages `/sensory-integration/<slug>` (topics in `apps/web/src/lib/sensoryTopics.ts`; first: «حس عمقی» = proprioception, short link `/amighi`). A topic page lists published Articles whose `category` equals the topic's category and plays videos inline. Fixed large uploads: Next.js buffered request bodies only up to 10 MB (`experimental.middlewareClientMaxBodySize`, applies to ALL requests, not only middleware-matched ones) so video uploads > 10 MB failed; now 310mb + `proxyTimeout` 15 min, and the editor shows upload %. |
 
 ## Status (what exists and works)
 

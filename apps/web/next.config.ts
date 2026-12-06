@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
   transpilePackages: ["@toranj/shared"],
+  experimental: {
+    // Next بدنه هر درخواست را تا این حد (پیش‌فرض ۱۰ مگابایت) نگه می‌دارد و بقیه را دور می‌ریزد؛
+    // آپلود ویدیو در «رسانه و محتوا» تا ۳۰۰ مگابایت است (multer در apps/api/src/routes/uploads.ts)
+    middlewareClientMaxBodySize: "310mb",
+    // آپلود ویدیوی بزرگ با اینترنت کند بیش از ۳۰ ثانیه (پیش‌فرض) طول می‌کشد
+    proxyTimeout: 15 * 60 * 1000,
+  },
   webpack: (config) => {
     // پکیج مشترک با پسوند .js ایمپورت می‌کند (سازگار با Node ESM)؛ اینجا به فایل‌های .ts نگاشت می‌شود
     config.resolve.extensionAlias = { ".js": [".ts", ".tsx", ".js"] };

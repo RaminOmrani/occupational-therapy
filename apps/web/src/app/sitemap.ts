@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { serverGet } from "@/lib/api";
 import { getClinic } from "@/lib/server";
 import { siteUrl } from "@/lib/seo";
+import { SENSORY_TOPICS } from "@/lib/sensoryTopics";
 
 /** نقشه سایت خودکار: صفحات ثابت + خدمات + درمانگران + همه محتوای منتشرشده */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -17,6 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/book`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/tests/sensory-profile`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/tests/visual-screening`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/sensory-integration`, changeFrequency: "weekly", priority: 0.7 },
+    ...SENSORY_TOPICS.map((tp) => ({ url: `${base}/sensory-integration/${tp.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
     { url: `${base}/visual-perception`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/visual-perception/differences`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/contact`, changeFrequency: "monthly", priority: 0.6 },

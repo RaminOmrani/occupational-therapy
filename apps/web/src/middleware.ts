@@ -38,4 +38,6 @@ export function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|icons/|uploads/|sw.js|manifest.json|favicon.ico).*)"] };
+// /api و /uploads به کار middleware (www، پنل، فایل تأیید) ربطی ندارند. محدودیت حجم بدنه درخواست
+// (آپلود ویدیو) جداگانه در next.config.ts با middlewareClientMaxBodySize تنظیم شده است.
+export const config = { matcher: ["/((?!api/|_next/static|_next/image|icons/|uploads/|sw.js|manifest.json|favicon.ico).*)"] };
